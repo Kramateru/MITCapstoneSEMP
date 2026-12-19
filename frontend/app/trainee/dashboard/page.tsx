@@ -87,16 +87,20 @@ interface SimFloorAssignedScenario {
 const AUTO_REFRESH_MS = 20_000;
 
 function verdictLabel(status?: string) {
-  const normalized = (status || '').toLowerCase();
+  const normalized = (status || '').trim().toLowerCase().replace(/[_\s]+/g, '-');
   if (normalized === 'competent') return 'Competent';
-  if (normalized === 'retake') return 'Retake';
+  if (['retake', 'retake-required', 'retakerequired', 'not-competent', 'not-yet-competent', 'notyetcompetent', 'needs-retake', 'needsretake'].includes(normalized)) {
+    return 'Retake';
+  }
   return 'Pending';
 }
 
 function verdictVariant(status?: string) {
-  const normalized = (status || '').toLowerCase();
+  const normalized = (status || '').trim().toLowerCase().replace(/[_\s]+/g, '-');
   if (normalized === 'competent') return 'success' as const;
-  if (normalized === 'retake') return 'warning' as const;
+  if (['retake', 'retake-required', 'retakerequired', 'not-competent', 'not-yet-competent', 'notyetcompetent', 'needs-retake', 'needsretake'].includes(normalized)) {
+    return 'warning' as const;
+  }
   return 'neutral' as const;
 }
 

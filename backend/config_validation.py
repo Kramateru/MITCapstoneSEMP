@@ -92,13 +92,55 @@ def resolve_gemini_api_key(value_provider) -> str:
     return resolve_first_configured_value([value_provider(key) for key in GEMINI_API_KEY_ENV_KEYS])
 
 
+def contains_placeholder_token(value: Optional[str]) -> bool:
+    """Detect placeholder token fragments embedded inside otherwise valid-looking strings.
+
+    Some config values such as a real Supabase Postgres URL or publishable key are
+    structured strings, and the placeholder token may appear in the middle rather than
+    at the start. This helper catches those embedded placeholders so the app fails fast
+    with a clear configuration error.
+    """
+    normalized = normalize_env_value(value)
+    if not normalized:
+        return True
+
+    lowered = normalized.lower()
+    if lowered in _PLACEHOLDER_VALUES:
+        return True
+
+    if lowered.startswith(_PLACEHOLDER_PREFIXES):
+        return True
+
+    placeholder_markers = (
+        "<project>",
+        "<password>",
+        "<publishable-key>",
+        "<service-role-key>",
+        "<set-in-local-server-env>",
+        "<your-",
+        "<replace-",
+        "<replace>",
+        "postgres.<project>",
+        "your_key_here",
+        "your-secret-key",
+        "your-secret",
+        "example.com",
+        "changeme",
+    )
+    return any(marker in lowered for marker in placeholder_markers)
+
+
 def is_placeholder_value(value: Optional[str]) -> bool:
     normalized = normalize_env_value(value)
     if not normalized:
         return True
 
     lowered = normalized.lower()
-    return lowered in _PLACEHOLDER_VALUES or lowered.startswith(_PLACEHOLDER_PREFIXES)
+    return (
+        lowered in _PLACEHOLDER_VALUES
+        or lowered.startswith(_PLACEHOLDER_PREFIXES)
+        or contains_placeholder_token(normalized)
+    )
 
 
 def is_usable_azure_speech_key(value: Optional[str]) -> bool:
@@ -120,7 +162,13 @@ def is_usable_supabase_url(value: Optional[str]) -> bool:
     except Exception:
         return False
 
-    return bool(parsed.scheme in {"http", "https"} and parsed.netloc)
+    if not (parsed.scheme in {"http", "https"} and parsed.netloc):
+        return False
+
+    if "<project>" in normalized.lower() or "<password>" in normalized.lower():
+        return False
+
+    return True
 
 
 def _decode_jwt_payload(token: str) -> Optional[dict[str, Any]]:
@@ -201,8 +249,12 @@ def classify_supabase_api_key(value: Optional[str]) -> Optional[str]:
 
 
 def is_usable_supabase_service_key(value: Optional[str]) -> bool:
+    if is_placeholder_value(value):
+        return False
     return classify_supabase_api_key(value) in {"sb_secret", "service_role_jwt"}
 
 
 def is_usable_supabase_publishable_key(value: Optional[str]) -> bool:
+    if is_placeholder_value(value):
+        return False
     return classify_supabase_api_key(value) in {"sb_publishable", "anon_jwt"}

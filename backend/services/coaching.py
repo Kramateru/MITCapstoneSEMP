@@ -12,7 +12,21 @@ COACHING_SOURCE_TYPES = {"practice_session", "sim_floor_session", "general"}
 
 
 def normalize_competency_status(value: Optional[str]) -> str:
-    normalized = (value or "pending").strip().lower()
+    normalized = (value or "pending").strip().lower().replace("_", "-")
+    aliases = {
+        "pending": "pending",
+        "competent": "competent",
+        "not-competent": "not_competent",
+        "notcompetent": "not_competent",
+        "not-yet-competent": "not_competent",
+        "notyetcompetent": "not_competent",
+        "retake-required": "not_competent",
+        "retakerequired": "not_competent",
+        "retake": "not_competent",
+        "needs-retake": "not_competent",
+        "needsretake": "not_competent",
+    }
+    normalized = aliases.get(normalized, normalized)
     return normalized if normalized in COMPETENCY_STATUSES else "pending"
 
 

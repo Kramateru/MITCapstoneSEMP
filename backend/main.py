@@ -139,6 +139,7 @@ try:
     from .config_validation import (
         extract_supabase_project_ref_from_key,
         extract_supabase_project_ref_from_url,
+        is_placeholder_value,
         is_usable_azure_speech_key,
         is_usable_supabase_publishable_key,
         is_usable_supabase_service_key,
@@ -154,6 +155,7 @@ except ImportError:
     from config_validation import (
         extract_supabase_project_ref_from_key,
         extract_supabase_project_ref_from_url,
+        is_placeholder_value,
         is_usable_azure_speech_key,
         is_usable_supabase_publishable_key,
         is_usable_supabase_service_key,
@@ -173,7 +175,7 @@ MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 
 def validate_environment():
-    """Validate all required environment variables exist and are properly configured"""
+    """Validate all required environment variables exist and are properly configured."""
     required = {
         'SECRET_KEY': 'JWT signing key (must be >= 32 characters, not default)',
         'BACKEND_URL': 'Backend public URL for CORS',
@@ -181,13 +183,28 @@ def validate_environment():
     }
 
     missing = []
+    placeholder_vars = []
     for var, description in required.items():
-        if not normalize_env_value(os.getenv(var)):
+        value = os.getenv(var)
+        if not normalize_env_value(value):
             missing.append(f"{var}: {description}")
+        elif is_placeholder_value(value):
+            placeholder_vars.append(var)
 
     supabase_url = resolve_supabase_url(os.getenv)
     if not is_usable_supabase_url(supabase_url):
         missing.append("SUPABASE_URL: Supabase project URL")
+    elif is_placeholder_value(supabase_url):
+        placeholder_vars.append("SUPABASE_URL")
+
+    if placeholder_vars:
+        missing.append(
+            "PLACEHOLDER_ENV: "
+            + ", ".join(placeholder_vars)
+            + " still contains template placeholder values such as <project>, <password>, or <publishable-key>. "
+            + "Replace them with the real Supabase project credentials before starting the app."
+        )
+
     if missing:
         error_msg = "Missing required environment variables:\n" + "\n".join(missing)
         logger.error(error_msg)
@@ -215,7 +232,11 @@ def validate_environment():
         raise RuntimeError(f"Invalid SUPABASE_URL format: {e}")
 
     publishable_key = resolve_supabase_publishable_key(os.getenv)
-    if not is_usable_supabase_publishable_key(publishable_key):
+    if is_placeholder_value(publishable_key):
+        logger.warning(
+            "SUPABASE_PUBLISHABLE_KEY still contains a placeholder value. Supabase Auth REST session issuance will stay unavailable until the real publishable key is configured."
+        )
+    elif not is_usable_supabase_publishable_key(publishable_key):
         logger.warning(
             "SUPABASE_PUBLISHABLE_KEY is missing or invalid. The backend will still start, "
             "but Supabase Auth REST session issuance and realtime client tokens will be unavailable until a valid "
@@ -236,6 +257,10 @@ def validate_environment():
     if not service_key:
         logger.error(
             'Supabase service role key is not configured. Server-side Supabase admin features will stay disabled until SUPABASE_SERVICE_KEY or SUPABASE_SERVICE_ROLE_KEY is set.'
+        )
+    elif is_placeholder_value(service_key):
+        logger.error(
+            'Supabase service role key still contains a placeholder value. Replace it with the actual service-role secret from the same Supabase project before enabling server-side admin features.'
         )
     elif not is_usable_supabase_service_key(service_key):
         logger.error(
@@ -342,7 +367,11 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.exception("Failed to ensure public.profiles table exists; continuing startup")
 
-        sync_runtime_users_to_supabase_auth(fail_fast=False)
+        # Keep startup intentionally lightweight: the Supabase user sync and full
+        # schema backfill work can stall the app before it binds to the port on
+        # remote Postgres deployments. These checks are retained as helper functions
+        # but are deferred away from the critical startup path.
+        logger.info("Skipping runtime Supabase user sync during startup to keep the app responsive.")
     else:
         logger.warning(
             "Skipping startup admin/bootstrap synchronization because the primary database is unreachable."
@@ -510,9 +539,19 @@ STARTUP_DATABASE_REACHABLE = probe_startup_database_connectivity()
 
 
 def initialize_database_metadata() -> None:
+    """Avoid a blocking create_all during FastAPI startup.
+
+    Full ORM metadata creation is slow and can stall startup on Supabase/Postgres
+    deployments. This backend performs targeted schema compatibility checks on
+    demand, so startup should continue without attempting a full database scan.
+    """
     try:
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database schema verified")
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        logger.info(
+            "Database connectivity verified; skipping full Base.metadata.create_all() during startup "
+            "to avoid remote Postgres introspection hangs."
+        )
     except OperationalError:
         logger.exception(
             "Unable to verify the database schema during startup. Continuing in degraded mode until the database becomes reachable."
@@ -523,8 +562,28 @@ def initialize_database_metadata() -> None:
         )
 
 
-if STARTUP_DATABASE_REACHABLE:
+def run_startup_database_maintenance() -> None:
+    """Run startup schema and bootstrap checks after the app is already serving."""
+    if not STARTUP_DATABASE_REACHABLE:
+        return
+
+    logger.info("Running deferred startup database maintenance...")
     initialize_database_metadata()
+    ensure_user_settings_columns()
+    ensure_profiles_table_exists()
+    ensure_supabase_realtime_publication()
+    ensure_microlearning_assessment_schema()
+    ensure_microlearning_assignment_schema()
+    ensure_microlearning_topic_category_schema()
+    ensure_user_dismissed_notifications_column()
+    ensure_batch_schema()
+    ensure_call_simulation_session_schema()
+    ensure_call_simulation_assignment_schema()
+    ensure_call_simulation_scenario_schema()
+    ensure_call_simulation_reporting_views()
+    ensure_certification_schema()
+    ensure_mcq_assessment_schema()
+    cleanup_legacy_seed_data()
 
 
 def ensure_user_settings_columns() -> None:
@@ -580,10 +639,6 @@ def ensure_user_settings_columns() -> None:
         logger.info("Applied user settings schema backfill for existing databases")
     except Exception:
         logger.exception("Failed to backfill user settings columns")
-
-
-if STARTUP_DATABASE_REACHABLE:
-    ensure_user_settings_columns()
 
 
 def ensure_profiles_table_exists() -> None:
@@ -669,10 +724,6 @@ def ensure_supabase_realtime_publication() -> None:
         )
     except Exception:
         logger.exception("Unable to synchronize Supabase realtime publication")
-
-
-if STARTUP_DATABASE_REACHABLE:
-    ensure_supabase_realtime_publication()
 
 
 def ensure_microlearning_assessment_schema() -> None:
@@ -869,12 +920,6 @@ def ensure_microlearning_topic_category_schema() -> None:
         logger.exception("Failed to backfill microlearning topic category schema")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_microlearning_assessment_schema()
-    ensure_microlearning_assignment_schema()
-    ensure_microlearning_topic_category_schema()
-
-
 def ensure_user_dismissed_notifications_column() -> None:
     """Backfill dismissed_notifications column for existing databases."""
     try:
@@ -905,10 +950,6 @@ def ensure_user_dismissed_notifications_column() -> None:
         logger.info("Applied user dismissed_notifications schema backfill")
     except Exception:
         logger.exception("Failed to backfill dismissed_notifications column")
-
-
-if STARTUP_DATABASE_REACHABLE:
-    ensure_user_dismissed_notifications_column()
 
 
 def ensure_batch_schema() -> None:
@@ -947,10 +988,6 @@ def ensure_batch_schema() -> None:
         logger.info("Applied batch schema backfill")
     except Exception:
         logger.exception("Failed to backfill batch schema")
-
-
-if STARTUP_DATABASE_REACHABLE:
-    ensure_batch_schema()
 
 
 def ensure_call_simulation_session_schema() -> None:
@@ -1046,10 +1083,6 @@ def ensure_call_simulation_session_schema() -> None:
         logger.exception("Failed to backfill Call Simulation session schema")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_call_simulation_session_schema()
-
-
 def ensure_call_simulation_assignment_schema() -> None:
     """Backfill Call Simulation assignment columns for existing databases."""
     try:
@@ -1088,10 +1121,6 @@ def ensure_call_simulation_assignment_schema() -> None:
         logger.exception("Failed to backfill Call Simulation assignment schema")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_call_simulation_assignment_schema()
-
-
 def ensure_call_simulation_scenario_schema() -> None:
     """Backfill Scenario and ScenarioFlow fields for multi-turn Call Simulation sessions."""
     try:
@@ -1114,6 +1143,10 @@ def ensure_call_simulation_scenario_schema() -> None:
                     column["name"] for column in inspector.get_columns("scenario")
                 }
                 scenario_statements = []
+                if "concept" not in scenario_columns:
+                    scenario_statements.append(
+                        text("ALTER TABLE scenario ADD COLUMN concept TEXT")
+                    )
                 if "member_profile" not in scenario_columns:
                     scenario_statements.append(
                         text(f"ALTER TABLE scenario ADD COLUMN member_profile {json_object_definition}")
@@ -1159,10 +1192,6 @@ def ensure_call_simulation_scenario_schema() -> None:
         logger.info("Applied Call Simulation scenario schema backfill")
     except Exception:
         logger.exception("Failed to backfill Call Simulation scenario schema")
-
-
-if STARTUP_DATABASE_REACHABLE:
-    ensure_call_simulation_scenario_schema()
 
 
 def ensure_call_simulation_reporting_views() -> None:
@@ -1671,10 +1700,6 @@ def ensure_call_simulation_reporting_views() -> None:
         logger.exception("Failed to create Call Simulation reporting views")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_call_simulation_reporting_views()
-
-
 def ensure_certification_schema() -> None:
     """Backfill certificate settings and certificate record columns for older databases."""
     try:
@@ -1814,10 +1839,6 @@ def ensure_certification_schema() -> None:
         logger.exception("Failed to backfill certification schema")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_certification_schema()
-
-
 def ensure_mcq_assessment_schema() -> None:
     """Backfill MCQ navigation columns for persisted assessment data."""
     try:
@@ -1955,10 +1976,6 @@ def ensure_mcq_assessment_schema() -> None:
         logger.exception("Failed to backfill MCQ assessment navigation schema")
 
 
-if STARTUP_DATABASE_REACHABLE:
-    ensure_mcq_assessment_schema()
-
-
 def cleanup_legacy_seed_data() -> None:
     """Keep retired sample/demo content out of the live product views."""
     db = SessionLocal()
@@ -2030,9 +2047,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.mount("/media", StaticFiles(directory=str(MEDIA_ROOT)), name="media")
-
-if STARTUP_DATABASE_REACHABLE:
-    cleanup_legacy_seed_data()
 
 # Ensure admin user exists
 def ensure_admin_user():

@@ -1941,6 +1941,26 @@ def _get_latest_sim_session_coaching_logs(
     return latest_logs
 
 
+def normalize_trainer_verdict_status(value: Optional[str]) -> Optional[str]:
+    normalized = (value or "").strip().lower().replace("_", "-")
+    aliases = {
+        "pending": "pending",
+        "in-progress": "pending",
+        "inprogress": "pending",
+        "competent": "competent",
+        "not-competent": "retake",
+        "notcompetent": "retake",
+        "not-yet-competent": "retake",
+        "notyetcompetent": "retake",
+        "retake-required": "retake",
+        "retakerequired": "retake",
+        "retake": "retake",
+        "needs-retake": "retake",
+        "needsretake": "retake",
+    }
+    return aliases.get(normalized)
+
+
 def _upsert_sim_session_coaching_log(
     db: Session,
     *,
@@ -1949,7 +1969,7 @@ def _upsert_sim_session_coaching_log(
     notes: Optional[str],
     verdict_status: str,
 ) -> Optional[CoachingLog]:
-    normalized_verdict = (verdict_status or "pending").strip().lower()
+    normalized_verdict = normalize_trainer_verdict_status(verdict_status) or "pending"
     normalized_notes = (notes or "").strip()
     requested_status = "sent" if normalized_verdict in {"competent", "retake"} else "draft"
     existing_logs = (
@@ -4292,6 +4312,7 @@ def _build_session_start_response(
         max_attempts=int(session.max_attempts or 1),
         scenario_title=scenario.title,
         scenario_description=scenario.description,
+        concept=scenario.concept,
         opening_prompt=scenario.opening_prompt,
         current_step=_resolve_session_current_step_for_response(session, steps),
         variation=ScenarioVariationResponse.model_validate(variation) if variation else None,
@@ -4370,6 +4391,7 @@ def _serialize_scenario(
         id=scenario.id,
         title=scenario.title,
         description=scenario.description,
+        concept=scenario.concept,
         opening_prompt=scenario.opening_prompt,
         difficulty=scenario.difficulty,
         purpose=scenario.purpose,
@@ -4767,7 +4789,7 @@ def _sync_call_simulation_certificate(
         AUTO_CERTIFICATE_PASSING_SCORE,
     )
     weighted_score = float(session.weighted_score or 0.0)
-    verdict_status = (session.trainer_verdict_status or "pending").strip().lower()
+    verdict_status = normalize_trainer_verdict_status(session.trainer_verdict_status) or "pending"
     should_issue = (
         verdict_status == "competent"
         or (
@@ -5432,6 +5454,7 @@ async def create_call_simulation_scenario(
         member_profile = {
             **member_profile,
             "name": str(member_profile.get("name") or default_member_name).strip() or default_member_name,
+            "concept": str(member_profile.get("concept") or scenario_data.concept or "").strip() or None,
             "problem_statement": str(
                 member_profile.get("problem_statement") or default_problem_statement
             ).strip() or default_problem_statement,
@@ -5439,6 +5462,7 @@ async def create_call_simulation_scenario(
         cxone_metadata = {
             **cxone_metadata,
             "member_name": str(cxone_metadata.get("member_name") or member_profile.get("name") or default_member_name).strip() or default_member_name,
+            "concept": str(cxone_metadata.get("concept") or scenario_data.concept or "").strip() or None,
             "problem_statement": str(
                 cxone_metadata.get("problem_statement")
                 or member_profile.get("problem_statement")
@@ -5448,6 +5472,7 @@ async def create_call_simulation_scenario(
         call_simulation_config = {
             **call_simulation_config,
             "mode": "dialer_call_scenario",
+            "concept": str(call_simulation_config.get("concept") or scenario_data.concept or "").strip() or None,
             "topic": str(call_simulation_config.get("topic") or scenario_data.title.strip()).strip(),
             "script_rows": row_assets["script_rows"],
             "scenario_groups": row_assets["scenario_groups"],
@@ -5487,6 +5512,7 @@ async def create_call_simulation_scenario(
         id=str(uuid.uuid4()),
         title=scenario_data.title.strip(),
         description=scenario_data.description,
+        concept=(scenario_data.concept or "").strip() or None,
         purpose=scenario_data.purpose,
         difficulty=scenario_data.difficulty,
         lob=batch.lob,
@@ -5829,6 +5855,8 @@ async def update_call_simulation_scenario(
         scenario.title = scenario_update.title.strip()
     if scenario_update.description is not None:
         scenario.description = scenario_update.description
+    if scenario_update.concept is not None:
+        scenario.concept = (scenario_update.concept or "").strip() or None
     if scenario_update.opening_prompt is not None:
         scenario.opening_prompt = scenario_update.opening_prompt.strip()
         # Regenerate TTS for opening prompt if changed and no audio provided
@@ -5902,6 +5930,7 @@ async def update_call_simulation_scenario(
         scenario.member_profile = {
             **_normalize_json_object(scenario.member_profile),
             "name": str(_normalize_json_object(scenario.member_profile).get("name") or default_member_name).strip() or default_member_name,
+            "concept": str(_normalize_json_object(scenario.member_profile).get("concept") or scenario.concept or "").strip() or None,
             "problem_statement": str(
                 _normalize_json_object(scenario.member_profile).get("problem_statement") or default_problem_statement
             ).strip() or default_problem_statement,
@@ -5909,6 +5938,7 @@ async def update_call_simulation_scenario(
         scenario.cxone_metadata = {
             **_normalize_json_object(scenario.cxone_metadata),
             "member_name": str(_normalize_json_object(scenario.cxone_metadata).get("member_name") or scenario.member_profile.get("name") or default_member_name).strip() or default_member_name,
+            "concept": str(_normalize_json_object(scenario.cxone_metadata).get("concept") or scenario.concept or "").strip() or None,
             "problem_statement": str(
                 _normalize_json_object(scenario.cxone_metadata).get("problem_statement")
                 or scenario.member_profile.get("problem_statement")
@@ -5918,6 +5948,7 @@ async def update_call_simulation_scenario(
         scenario.call_simulation_config = {
             **_normalize_json_object(scenario.call_simulation_config),
             "mode": "dialer_call_scenario",
+            "concept": str(_normalize_json_object(scenario.call_simulation_config).get("concept") or scenario.concept or "").strip() or None,
             "topic": str(
                 _normalize_json_object(scenario.call_simulation_config).get("topic")
                 or scenario.title
@@ -7132,6 +7163,7 @@ async def bulk_upload_scenarios(
         id=str(uuid.uuid4()),
         title=scenario_title_text,
         created_by=current_user.id,
+        concept=(document_description or description_override or document_topic or "").strip() or None,
         opening_prompt="Answer the call, review the member context, and deliver the expected CSR spiel.",
     )
     db.add(target_scenario)
@@ -7143,6 +7175,7 @@ async def bulk_upload_scenarios(
         or (description_override or "").strip()
         or f"Bulk uploaded scenario - {scenario_title_text}"
     )
+    target_scenario.concept = (document_description or description_override or document_topic or target_scenario.concept or "").strip() or None
     target_scenario.opening_prompt = (
         "Answer the call, review the member context, and deliver the expected CSR spiel."
     )
@@ -7155,6 +7188,7 @@ async def bulk_upload_scenarios(
         "member_id": None,
         "plan_type": None,
         "verification_status": None,
+        "concept": (document_description or description_override or document_topic or target_scenario.concept or "").strip() or None,
         "problem_statement": first_member_row["script"] if first_member_row else first_csr_row["script"],
     }
     target_scenario.cxone_metadata = {
@@ -7165,6 +7199,7 @@ async def bulk_upload_scenarios(
         "document_topic": document_topic,
         "document_description": document_description or description_override,
         "member_name": first_member_row["actor"] if first_member_row else "Member",
+        "concept": (document_description or description_override or document_topic or target_scenario.concept or "").strip() or None,
         "problem_statement": first_member_row["script"] if first_member_row else first_csr_row["script"],
     }
     target_scenario.call_simulation_config = _apply_batch_kpi_to_call_simulation_config(
@@ -7783,7 +7818,11 @@ async def get_available_scenarios(
         )
         latest_session = trainee_sessions[0] if trainee_sessions else None
         latest_coaching_log = latest_coaching_logs.get(latest_session.id) if latest_session else None
-        normalized_verdict = (latest_session.trainer_verdict_status or "pending").strip().lower() if latest_session else "pending"
+        normalized_verdict = (
+            normalize_trainer_verdict_status(latest_session.trainer_verdict_status)
+            if latest_session
+            else "pending"
+        ) or "pending"
         active_session = next((session for session in trainee_sessions if session.status == "in_progress"), None)
         completion_locked = bool(
             latest_session
@@ -7857,6 +7896,7 @@ async def get_available_scenarios(
                     or "Call scenario"
                 ),
                 "description": scenario.description,
+                "concept": scenario.concept,
                 "difficulty": scenario.difficulty.value if scenario.difficulty else None,
                 "estimated_duration": scenario.estimated_duration,
                 "expected_duration_seconds": (
@@ -8430,7 +8470,7 @@ async def start_simulation(
     )
 
     if latest_session:
-        normalized_verdict = (latest_session.trainer_verdict_status or "pending").strip().lower()
+        normalized_verdict = normalize_trainer_verdict_status(latest_session.trainer_verdict_status) or "pending"
         latest_coaching_log = _get_latest_sim_session_coaching_logs(db, [latest_session.id]).get(latest_session.id)
         latest_session_changed = False
         if int(latest_session.max_attempts or 0) != max_attempts:
@@ -9784,7 +9824,7 @@ async def get_interaction_history(
                 "rate_of_speech": session.rate_of_speech,
                 "dead_air_seconds": session.dead_air_seconds,
                 "forbidden_words_count": session.forbidden_words_count,
-                "trainer_verdict_status": session.trainer_verdict_status or "pending",
+                "trainer_verdict_status": normalize_trainer_verdict_status(session.trainer_verdict_status) or "pending",
                 "trainer_verdict_notes": session.trainer_verdict_notes,
                 "trainer_evaluated_at": session.trainer_evaluated_at.isoformat() if session.trainer_evaluated_at else None,
                 "certificate_id": session.certificate_id,
@@ -9816,7 +9856,7 @@ async def update_coaching_notes(
         session=session,
         trainer_id=current_user.id,
         notes=session.coaching_notes,
-        verdict_status=session.trainer_verdict_status or "pending",
+        verdict_status=normalize_trainer_verdict_status(session.trainer_verdict_status) or "pending",
     )
     create_audit_log(
         db,
@@ -9852,9 +9892,7 @@ async def update_trainer_verdict(
     session = _get_accessible_session(db, current_user, session_id)
     scenario = db.query(Scenario).filter(Scenario.id == session.scenario_id).first()
 
-    normalized_status = (verdict_update.verdict_status or "").strip().lower()
-    if normalized_status in {"not_competent", "not-competent", "retake_required"}:
-        normalized_status = "retake"
+    normalized_status = normalize_trainer_verdict_status(verdict_update.verdict_status)
     if normalized_status not in {"pending", "competent", "retake"}:
         raise HTTPException(status_code=400, detail="Invalid verdict status")
 
@@ -10588,7 +10626,7 @@ async def get_trainee_report(
                 "created_at": session.created_at.isoformat() if session.created_at else None,
                 "audio_url": session.audio_url,
                 "ai_feedback": session.ai_feedback,
-                "trainer_verdict_status": session.trainer_verdict_status or "pending",
+                "trainer_verdict_status": normalize_trainer_verdict_status(session.trainer_verdict_status) or "pending",
                 "certificate_id": session.certificate_id,
                 "coaching_id": latest_coaching_logs.get(session.id).coaching_id if latest_coaching_logs.get(session.id) else None,
                 "coaching_status": latest_coaching_logs.get(session.id).status if latest_coaching_logs.get(session.id) else None,

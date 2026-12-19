@@ -86,6 +86,7 @@ interface Scenario {
   id: string;
   title: string;
   description?: string | null;
+  concept?: string | null;
   scenario_group?: string | null;
   opening_prompt: string;
   difficulty?: string | null;
@@ -255,6 +256,7 @@ interface ScenarioFormState {
   topic: string;
   category: string;
   description: string;
+  concept: string;
   scenario_group_label: string;
   opening_prompt: string;
   expected_keywords: string;
@@ -411,6 +413,7 @@ const createDefaultScenarioForm = (): ScenarioFormState => ({
   topic: '',
   category: '',
   description: '',
+  concept: '',
   scenario_group_label: '',
   opening_prompt: '',
   expected_keywords: '',
@@ -756,9 +759,11 @@ function getMemberStepNumberForRowIndex(rows: ScenarioRowForm[], rowIndex: numbe
 }
 
 function normalizeVerdictStatus(value?: string | null) {
-  const normalized = (value || '').toLowerCase();
+  const normalized = (value || '').trim().toLowerCase().replace(/[_\s]+/g, '-');
   if (normalized === 'competent') return 'competent';
-  if (normalized === 'retake') return 'retake';
+  if (['retake', 'retake-required', 'retakerequired', 'not-competent', 'not-yet-competent', 'notyetcompetent', 'needs-retake', 'needsretake'].includes(normalized)) {
+    return 'retake';
+  }
   return 'pending';
 }
 
@@ -826,6 +831,12 @@ function createScenarioFormFromScenario(scenario: Scenario): ScenarioFormState {
       || '',
     ),
     description: scenario.description || '',
+    concept: String(
+      scenario.concept
+      || scenario.member_profile?.concept
+      || scenario.cxone_metadata?.concept
+      || ''
+    ),
     scenario_group_label: String(
       readString(scenarioConfig.scenario_group_label)
       || readString(scenario.scenario_group)
@@ -1806,6 +1817,7 @@ export default function TrainerSimFloorPage() {
       const payload = {
         title: scenarioForm.title.trim(),
         description: scenarioForm.description.trim() || null,
+        concept: scenarioForm.concept.trim() || null,
         opening_prompt: scenarioForm.opening_prompt.trim() || 'Answer the call and deliver the expected CSR spiel.',
         batch_id: selectedBatch,
         expected_keywords: aggregateKeywords,
@@ -1816,6 +1828,7 @@ export default function TrainerSimFloorPage() {
           member_id: scenarioForm.member_id.trim() || null,
           plan_type: scenarioForm.plan_type.trim() || null,
           verification_status: scenarioForm.verification_status.trim() || null,
+          concept: scenarioForm.concept.trim() || null,
           problem_statement: scenarioForm.problem_statement.trim() || firstMemberLine || null,
         },
         cxone_metadata: {
@@ -1824,11 +1837,13 @@ export default function TrainerSimFloorPage() {
           plan_type: scenarioForm.plan_type.trim() || null,
           verification_status: scenarioForm.verification_status.trim() || null,
           scenario_group: scenarioForm.scenario_group_label.trim() || null,
+          concept: scenarioForm.concept.trim() || null,
           problem_statement: scenarioForm.problem_statement.trim() || firstMemberLine || scenarioForm.description.trim() || null,
         },
         call_simulation_config: {
           mode: 'dialer_call_scenario',
           topic: scenarioForm.topic.trim() || scenarioForm.title.trim(),
+          concept: scenarioForm.concept.trim() || null,
           category: scenarioForm.category.trim() || null,
           scenario_category: scenarioForm.category.trim() || null,
           scenario_group_label: scenarioForm.scenario_group_label.trim() || null,
@@ -3961,6 +3976,18 @@ export default function TrainerSimFloorPage() {
                       rows={4}
                       placeholder="Describe the call objective, customer need, and coaching focus."
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Customer Concept</Label>
+                    <Textarea
+                      value={scenarioForm.concept}
+                      onChange={(event) => setScenarioForm((previous) => ({ ...previous, concept: event.target.value }))}
+                      rows={4}
+                      placeholder="The customer is upset, wants a refund immediately, and will escalate if the agent is slow."
+                    />
+                    <p className="text-xs text-slate-500">
+                      This is the behavioral and contextual instruction used by the AI customer to guide the conversation.
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label>Scenario Group</Label>

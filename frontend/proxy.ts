@@ -1,6 +1,8 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
+import { updateSession } from './app/utils/supabase/update-session'
+
 type UserRole = 'admin' | 'trainer' | 'trainee'
 
 const ACCESS_TOKEN_COOKIE = 'spv_access_token'
@@ -66,11 +68,30 @@ function getActiveSession(request: NextRequest) {
   }
 }
 
-function redirect(request: NextRequest, pathname: string) {
+function copySupabaseResponseState(source: NextResponse | null, target: NextResponse) {
+  if (!source) {
+    return target
+  }
+
+  source.cookies.getAll().forEach((cookie) => {
+    target.cookies.set(cookie)
+  })
+
+  for (const name of ['cache-control', 'expires', 'pragma']) {
+    const value = source.headers.get(name)
+    if (value) {
+      target.headers.set(name, value)
+    }
+  }
+
+  return target
+}
+
+function redirect(request: NextRequest, pathname: string, sessionResponse: NextResponse | null) {
   const url = request.nextUrl.clone()
   url.pathname = pathname
   url.search = ''
-  return NextResponse.redirect(url)
+  return copySupabaseResponseState(sessionResponse, NextResponse.redirect(url))
 }
 
 function roleMatchesPath(pathname: string, role: UserRole) {
@@ -86,19 +107,36 @@ function roleMatchesPath(pathname: string, role: UserRole) {
   return true
 }
 
-export function proxy(request: NextRequest) {
+function hasSupabaseSessionCookie(request: NextRequest) {
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!configuredUrl) {
+    return false
+  }
+
+  try {
+    const projectRef = new URL(configuredUrl).hostname.split('.')[0]
+    return request.cookies.getAll().some(({ name }) => name.startsWith(`sb-${projectRef}-auth-token`))
+  } catch {
+    return false
+  }
+}
+
+export async function proxy(request: NextRequest) {
+  const sessionResponse = hasSupabaseSessionCookie(request)
+    ? await updateSession(request)
+    : null
   const { pathname } = request.nextUrl
   const session = getActiveSession(request)
 
   if (pathname === '/login') {
-    return NextResponse.next()
+    return copySupabaseResponseState(sessionResponse, NextResponse.next({ request }))
   }
 
   if (pathname === '/' || pathname === '/dashboard') {
     if (session.isActive && session.role) {
-      return redirect(request, ROLE_HOME[session.role])
+      return redirect(request, ROLE_HOME[session.role], sessionResponse)
     }
-    return redirect(request, '/login')
+    return redirect(request, '/login', sessionResponse)
   }
 
   const isRoleScopedPath =
@@ -107,18 +145,18 @@ export function proxy(request: NextRequest) {
     || pathname.startsWith('/trainee')
 
   if (!isRoleScopedPath) {
-    return NextResponse.next()
+    return copySupabaseResponseState(sessionResponse, NextResponse.next({ request }))
   }
 
   if (!session.isActive || !session.role) {
-    return redirect(request, '/login')
+    return redirect(request, '/login', sessionResponse)
   }
 
   if (!roleMatchesPath(pathname, session.role)) {
-    return redirect(request, ROLE_HOME[session.role])
+    return redirect(request, ROLE_HOME[session.role], sessionResponse)
   }
 
-  return NextResponse.next()
+  return copySupabaseResponseState(sessionResponse, NextResponse.next({ request }))
 }
 
 export const config = {

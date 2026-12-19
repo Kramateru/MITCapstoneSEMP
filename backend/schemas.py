@@ -199,6 +199,7 @@ class ScenarioBase(BaseModel):
 
     title: str
     description: Optional[str] = None
+    concept: Optional[str] = None
     purpose: ScenarioPurpose = ScenarioPurpose.PRACTICE
     difficulty: ScenarioDifficulty = ScenarioDifficulty.BASIC
     lob: Optional[str] = None
@@ -736,6 +737,7 @@ class CallSimulationScenarioCreate(BaseModel):
     title: str
     batch_id: str
     description: Optional[str] = None
+    concept: Optional[str] = None
     opening_prompt: str = "Call Simulation scenario"
     difficulty: ScenarioDifficulty = ScenarioDifficulty.BASIC
     purpose: ScenarioPurpose = ScenarioPurpose.PRACTICE
@@ -757,6 +759,7 @@ class CallSimulationScenarioUpdate(BaseModel):
     title: Optional[str] = None
     batch_id: Optional[str] = None
     description: Optional[str] = None
+    concept: Optional[str] = None
     opening_prompt: Optional[str] = None
     difficulty: Optional[ScenarioDifficulty] = None
     purpose: Optional[ScenarioPurpose] = None
@@ -794,6 +797,7 @@ class CallSimulationScenarioResponse(BaseModel):
     id: str
     title: str
     description: Optional[str] = None
+    concept: Optional[str] = None
     opening_prompt: str
     difficulty: Optional[ScenarioDifficulty] = None
     purpose: Optional[ScenarioPurpose] = None
@@ -1166,6 +1170,7 @@ class SimSessionStartResponse(BaseModel):
     max_attempts: int = 1
     scenario_title: str
     scenario_description: Optional[str]
+    concept: Optional[str] = None
     opening_prompt: str
     current_step: int
     variation: Optional[ScenarioVariationResponse]

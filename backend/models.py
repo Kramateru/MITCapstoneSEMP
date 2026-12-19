@@ -324,6 +324,7 @@ class Scenario(Base):
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     title = Column(String(255), nullable=False)
     description = Column(Text)
+    concept = Column(Text)
 
     # Metadata
     purpose = Column(SQLEnum(ScenarioPurpose), default=ScenarioPurpose.PRACTICE)

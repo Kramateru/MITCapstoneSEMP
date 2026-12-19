@@ -9,7 +9,7 @@ import {
     getUnexpectedJsonResponseMessage,
     readHttpResponse,
 } from '@/app/utils/http-response'
-import { createConnectivityError, isConnectivityError, normalizeConnectivityError } from '@/app/utils/runtime-errors'
+import { isConnectivityError, normalizeConnectivityError } from '@/app/utils/runtime-errors'
 
 export interface User {
   user_id: string
@@ -621,11 +621,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!response.ok) {
         const apiMessage = await getApiErrorMessage(response, 'Login failed')
-        const lower = apiMessage ? apiMessage.toLowerCase() : ''
-        // Treat explicit Supabase auth connectivity errors as connectivity issues
-        if (lower.includes('supabase') && lower.includes('auth')) {
-          throw createConnectivityError(apiMessage)
-        }
         throw new Error(apiMessage)
       }
 

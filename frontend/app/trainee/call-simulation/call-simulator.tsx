@@ -62,6 +62,7 @@ interface SessionData {
   assignment_id?: string | null;
   scenario_title: string;
   scenario_description?: string | null;
+  concept?: string | null;
   member_profile?: Record<string, unknown> | null;
   cxone_metadata?: Record<string, unknown> | null;
   current_step: number;
@@ -114,6 +115,7 @@ interface ScenarioCard {
   assigned_by_name?: string | null;
   title: string;
   description?: string | null;
+  concept?: string | null;
   difficulty?: string | null;
   estimated_duration?: number | null;
   expected_duration_seconds?: number | null;
@@ -1189,11 +1191,23 @@ export function CallSimulator({
           </div>
 
           {/* Description */}
-          {selectedScenario?.description && (
-            <div className="rounded-lg border bg-muted/50 p-4">
-              <p className="text-sm leading-6 text-foreground">
-                {selectedScenario.description}
-              </p>
+          {(selectedScenario?.description || selectedScenario?.concept) && (
+            <div className="rounded-lg border bg-muted/50 p-4 space-y-3">
+              {selectedScenario?.description && (
+                <p className="text-sm leading-6 text-foreground">
+                  {selectedScenario.description}
+                </p>
+              )}
+              {selectedScenario?.concept && (
+                <div className="rounded-md border border-sky-200 bg-sky-50/70 p-3">
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-700">
+                    Customer Concept
+                  </div>
+                  <p className="text-sm leading-6 text-sky-950">
+                    {selectedScenario.concept}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1252,6 +1266,14 @@ export function CallSimulator({
           <p>{selectedScenario?.assignment_batch_name || 'Assigned scenario'}</p>
           <p>Trainer: {selectedScenario?.assigned_by_name || 'Trainer assigned'}</p>
         </div>
+        {selectedScenario?.concept && (
+          <div className="mx-auto max-w-xl rounded-md border border-sky-200 bg-sky-50/80 p-3 text-left text-sm text-sky-900">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-700">
+              Customer Concept
+            </div>
+            <p className="leading-6">{selectedScenario.concept}</p>
+          </div>
+        )}
       </div>
 
       {/* Animated Call Indicator */}
@@ -1367,6 +1389,12 @@ export function CallSimulator({
                   <CardDescription className="mt-1 line-clamp-1">
                     {sessionData?.scenario_description || 'Active call simulation'}
                   </CardDescription>
+                  {sessionData?.concept && (
+                    <div className="mt-2 rounded-md border border-sky-200 bg-sky-50/80 p-2 text-xs text-sky-900">
+                      <span className="font-semibold uppercase tracking-[0.14em] text-sky-700">Customer Concept:</span>{' '}
+                      {sessionData.concept}
+                    </div>
+                  )}
                 </div>
                 <Badge
                   variant={

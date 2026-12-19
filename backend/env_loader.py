@@ -13,6 +13,7 @@ try:
         SUPABASE_PUBLISHABLE_KEY_ENV_KEYS,
         SUPABASE_SERVICE_KEY_ENV_KEYS,
         SUPABASE_URL_ENV_KEYS,
+        contains_placeholder_token,
         normalize_env_value,
         resolve_first_configured_value,
     )
@@ -21,6 +22,7 @@ except ImportError:
         SUPABASE_PUBLISHABLE_KEY_ENV_KEYS,
         SUPABASE_SERVICE_KEY_ENV_KEYS,
         SUPABASE_URL_ENV_KEYS,
+        contains_placeholder_token,
         normalize_env_value,
         resolve_first_configured_value,
     )
@@ -89,6 +91,12 @@ def resolve_database_url() -> str:
         )
 
     normalized = database_url.strip().lower()
+    if contains_placeholder_token(database_url):
+        raise RuntimeError(
+            "DATABASE_URL still contains placeholder values like <project> or <password>. "
+            "Replace it with the actual Supabase Postgres connection string for this project."
+        )
+
     if not (
         normalized.startswith("postgresql://")
         or normalized.startswith("postgres://")

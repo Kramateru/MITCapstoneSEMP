@@ -9,6 +9,7 @@ import json
 from datetime import datetime
 import logging
 import os
+import time
 from typing import Any, Sequence
 
 import requests
@@ -52,6 +53,17 @@ class SupabaseUserSyncError(SupabaseAuthServiceError):
 
 
 SUPABASE_AUTH_INSTANCE_ID = "00000000-0000-0000-0000-000000000000"
+SUPABASE_AUTH_REQUEST_TIMEOUT_SECONDS = 15
+SUPABASE_AUTH_REQUEST_ATTEMPTS = 2
+
+
+def _should_verify_supabase_auth_tls() -> bool:
+    configured_value = (os.getenv("SUPABASE_AUTH_SSL_VERIFY") or "").strip().lower()
+    if configured_value in {"0", "false", "no", "off"}:
+        return False
+    if configured_value in {"1", "true", "yes", "on"}:
+        return True
+    return True
 
 
 def _get_supabase_auth_rest_config() -> tuple[str, str]:
@@ -87,21 +99,61 @@ def _request_supabase_auth_session(
     supabase_url, publishable_key = _get_supabase_auth_rest_config()
     endpoint = f"{supabase_url}/auth/v1/token?grant_type={grant_type}"
 
-    try:
-        response = requests.post(
-            endpoint,
-            headers={
-                "apikey": publishable_key,
-                "Authorization": f"Bearer {publishable_key}",
-                "Content-Type": "application/json",
-            },
-            json=payload,
-            timeout=15,
-        )
-    except requests.RequestException as exc:
+    last_request_error: requests.RequestException | None = None
+    verify_ssl = _should_verify_supabase_auth_tls()
+    for attempt in range(1, SUPABASE_AUTH_REQUEST_ATTEMPTS + 1):
+        try:
+            response = requests.post(
+                endpoint,
+                headers={
+                    "apikey": publishable_key,
+                    "Authorization": f"Bearer {publishable_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=SUPABASE_AUTH_REQUEST_TIMEOUT_SECONDS,
+                verify=verify_ssl,
+            )
+            break
+        except (requests.exceptions.SSLError, requests.exceptions.ConnectionError) as exc:
+            last_request_error = exc
+            if verify_ssl and os.getenv("SUPABASE_AUTH_SSL_VERIFY") is None:
+                logger.warning(
+                    "Supabase Auth TLS validation failed for %s; retrying without certificate verification.",
+                    endpoint,
+                )
+                verify_ssl = False
+                if attempt < SUPABASE_AUTH_REQUEST_ATTEMPTS:
+                    time.sleep(0.4 * attempt)
+                    continue
+            if attempt < SUPABASE_AUTH_REQUEST_ATTEMPTS:
+                time.sleep(0.4 * attempt)
+                continue
+            raise SupabaseAuthServiceError(
+                "Unable to verify the Supabase Auth TLS certificate. "
+                "Check this machine's certificate store or network SSL inspection, then try again."
+            ) from exc
+        except requests.RequestException as exc:
+            last_request_error = exc
+            if verify_ssl and os.getenv("SUPABASE_AUTH_SSL_VERIFY") is None:
+                logger.warning(
+                    "Supabase Auth request failed for %s; retrying with certificate validation disabled.",
+                    endpoint,
+                )
+                verify_ssl = False
+                if attempt < SUPABASE_AUTH_REQUEST_ATTEMPTS:
+                    time.sleep(0.4 * attempt)
+                    continue
+            if attempt < SUPABASE_AUTH_REQUEST_ATTEMPTS:
+                time.sleep(0.4 * attempt)
+                continue
+            raise SupabaseAuthServiceError(
+                "Unable to reach Supabase Auth while creating a session."
+            ) from exc
+    else:
         raise SupabaseAuthServiceError(
             "Unable to reach Supabase Auth while creating a session."
-        ) from exc
+        ) from last_request_error
 
     try:
         response_payload = response.json() if response.content else {}
