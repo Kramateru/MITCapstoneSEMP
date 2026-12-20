@@ -463,7 +463,7 @@ export function TraineeAssessmentWorkspace() {
           <div className="dashboard-toolbar">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-              <Input
+              <Input aria-label="Search assessments"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search assessment, category, or target"
@@ -472,7 +472,7 @@ export function TraineeAssessmentWorkspace() {
               />
             </div>
             <Select value={filter} onValueChange={(value: AssessmentFilter) => setFilter(value)} disabled={playerMode === 'in_progress'}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Filter assessments">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -5,6 +5,7 @@ import { useAuth } from '@/app/context/AuthContext';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -53,6 +54,7 @@ const emptyBatchForm = (): BatchFormState => ({
 export default function BatchManagement() {
   const { token, isAuthenticated, isLoading: isAuthLoading, refreshToken, logout } = useAuth();
   const [batches, setBatches] = useState<TrainerBatch[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
@@ -119,9 +121,10 @@ export default function BatchManagement() {
 
       const payload = await response.json();
       setBatches(payload.batches || []);
+      setLoadError(null);
     } catch (error) {
       console.error('Error loading trainer batches:', error);
-      toast.error('Unable to load trainer batches right now.');
+      setLoadError(error instanceof Error ? error.message : 'Unable to load trainer batches right now.');
     }
   };
 
@@ -505,7 +508,8 @@ export default function BatchManagement() {
                 </div>
               </div>
             ))}
-            {!batches.length && (
+            {loadError ? <LoadErrorPanel message={loadError} onRetry={() => void loadBatches()} /> : null}
+            {!batches.length && !loadError && (
               <div className="rounded-lg border border-dashed p-6 text-center text-sm text-gray-500">
                 No trainer batches found yet.
               </div>

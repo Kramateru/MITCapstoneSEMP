@@ -235,7 +235,7 @@ export function QuestionEditorCard({
         <div className="grid gap-4 md:grid-cols-[1fr,160px]">
           <div>
             <Label>Question Prompt</Label>
-            <Textarea
+            <Textarea aria-label="Question Prompt"
               value={draft.questionText}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, questionText: event.target.value }))
@@ -246,7 +246,7 @@ export function QuestionEditorCard({
           </div>
           <div>
             <Label>Order</Label>
-            <Input
+            <Input aria-label="Order"
               type="number"
               min={0}
               value={draft.orderIndex}
@@ -299,7 +299,7 @@ export function QuestionEditorCard({
                   >
                     {String.fromCharCode(65 + index)}
                   </button>
-                  <Input
+                  <Input aria-label={`Option ${String.fromCharCode(65 + index)}`}
                     value={option}
                     onChange={(event) => updateOption(index, event.target.value)}
                     placeholder={`Option ${String.fromCharCode(65 + index)}`}
@@ -311,7 +311,7 @@ export function QuestionEditorCard({
         ) : (
           <div>
             <Label>Accepted Answer</Label>
-            <Input
+            <Input aria-label="Accepted Answer"
               value={draft.correctAnswer}
               onChange={(event) =>
                 setDraft((current) => ({ ...current, correctAnswer: event.target.value }))
@@ -327,7 +327,7 @@ export function QuestionEditorCard({
 
         <div>
           <Label>Explanation / Instant Feedback</Label>
-          <Textarea
+          <Textarea aria-label="Explanation / Instant Feedback"
             value={draft.explanation}
             onChange={(event) =>
               setDraft((current) => ({ ...current, explanation: event.target.value }))

@@ -56,7 +56,7 @@ export default function SpeechRecorder() {
         <label className="mb-2 block text-sm font-semibold text-foreground">
           Reference Script
         </label>
-        <textarea
+        <textarea aria-label="Reference script"
           value={referenceText}
           onChange={(event) => setReferenceText(event.target.value)}
           disabled={isRecording || isProcessing}

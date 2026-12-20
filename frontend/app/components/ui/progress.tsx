@@ -13,15 +13,15 @@ function Progress({
   return (
     <ProgressPrimitive.Root
       data-slot="progress"
-      className={cn(
-        "relative h-2.5 w-full overflow-hidden rounded-full border border-primary/10 bg-[linear-gradient(180deg,#eff4fa,#e8eef6)] shadow-[inset_0_1px_2px_rgba(15,23,42,0.05)]",
-        className,
-      )}
+      // Screen readers announce "Progress, 60%" unless the caller names it.
+      aria-label={props["aria-labelledby"] ? undefined : "Progress"}
+      className={cn("relative h-2.5 w-full overflow-hidden rounded-full bg-muted", className)}
+      value={value == null ? value : Math.min(100, Math.max(0, value))}
       {...props}
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="h-full w-full flex-1 rounded-full bg-[linear-gradient(90deg,var(--primary),var(--accent))] shadow-[0_10px_18px_-14px_rgba(29,86,216,0.5)] transition-all"
+        className="h-full w-full flex-1 rounded-full bg-primary transition-transform"
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>

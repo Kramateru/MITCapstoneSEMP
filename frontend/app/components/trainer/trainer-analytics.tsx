@@ -264,7 +264,7 @@ export default function TrainerAnalytics() {
     }
 
     socket.onopen = () => {
-      setLiveStatus('Live analytics websocket connected to trainer activity updates.')
+      setLiveStatus('Live updates on')
     }
 
     socket.onclose = () => {
@@ -658,7 +658,7 @@ export default function TrainerAnalytics() {
                     ]}
                     note="Grouped bars make it easier to compare delivery quality and completion side by side for each batch."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={completionTrendRows} margin={{ top: 44, right: 10, left: 0, bottom: 72 }}>
@@ -736,7 +736,7 @@ export default function TrainerAnalytics() {
                     ]}
                     note="Compare scenario quality and pass rate together to see whether failures come from script difficulty or coaching gaps."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={callSimulationRows} margin={{ top: 44, right: 12, left: 0, bottom: 78 }}>
@@ -810,7 +810,7 @@ export default function TrainerAnalytics() {
                     ]}
                     note="These percentages reflect the scored quality signals coming back from completed mock calls."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner" style={{ minWidth: 0, height: `${getCategoricalChartHeight(qualityKpiRows.length, 280, 48, 420)}px` }}>
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={qualityKpiRows} layout="vertical" margin={{ top: 12, right: 18, left: 12, bottom: 8 }}>
@@ -937,7 +937,7 @@ export default function TrainerAnalytics() {
                     ]}
                     note="Horizontal bars keep long module names readable while showing where completion and score are moving together or drifting apart."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div
                         className="chart-scroll-inner"
                         style={{ minWidth: 0, height: `${getCategoricalChartHeight(moduleEffectivenessRows.length, 340, 48, 520)}px` }}
@@ -1017,7 +1017,7 @@ export default function TrainerAnalytics() {
                     ]}
                     note="Bars show where trainees are spending retries, while the score line shows whether those extra attempts are converting into stronger outcomes."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <ComposedChart data={assessmentAttemptRows} margin={{ top: 44, right: 18, left: 0, bottom: 78 }}>

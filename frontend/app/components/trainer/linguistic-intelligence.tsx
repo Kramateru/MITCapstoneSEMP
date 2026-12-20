@@ -128,7 +128,7 @@ export default function LinguisticIntelligence() {
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <Input
+                  <Input aria-label="Enter an empathy phrase (e.g., 'I understand your concern')"
                     placeholder="Enter an empathy phrase (e.g., 'I understand your concern')"
                     value={newEmpathy}
                     onChange={(e) => setNewEmpathy(e.target.value)}
@@ -188,7 +188,7 @@ export default function LinguisticIntelligence() {
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <Input
+                  <Input aria-label="Enter a probing question (e.g., 'Could you describe the problem?')"
                     placeholder="Enter a probing question (e.g., 'Could you describe the problem?')"
                     value={newProbing}
                     onChange={(e) => setNewProbing(e.target.value)}
@@ -249,7 +249,7 @@ export default function LinguisticIntelligence() {
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <Input
+                  <Input aria-label="Enter a forbidden word or phrase (e.g., 'I don't know')"
                     placeholder="Enter a forbidden word or phrase (e.g., 'I don't know')"
                     value={newForbidden}
                     onChange={(e) => setNewForbidden(e.target.value)}

@@ -1495,7 +1495,7 @@ export function TrainerAssessmentStudio({
             <CardHeader>
               <CardTitle>Workspace Snapshot</CardTitle>
               <CardDescription>
-                The current assessment module is fully database-driven. Every save, delete, assignment, and trainee result flows through the live Supabase-backed workspace routes.
+                Question and assignment counts for this workspace.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -1621,7 +1621,7 @@ export function TrainerAssessmentStudio({
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Input
+              <Input aria-label="Search categories"
                 value={categorySearch}
                 onChange={(event) => setCategorySearch(event.target.value)}
                 placeholder="Search categories"
@@ -1820,13 +1820,13 @@ export function TrainerAssessmentStudio({
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_220px_220px]">
-              <Input
+              <Input aria-label="Search questions"
                 value={questionSearch}
                 onChange={(event) => setQuestionSearch(event.target.value)}
                 placeholder="Search category, assessment, question, choice, or answer"
               />
               <Select value={questionCategoryFilter} onValueChange={setQuestionCategoryFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1839,7 +1839,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={questionDifficultyFilter} onValueChange={(value: 'all' | 'easy' | 'medium' | 'hard') => setQuestionDifficultyFilter(value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Difficulty">
                   <SelectValue placeholder="Difficulty" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2093,13 +2093,13 @@ export function TrainerAssessmentStudio({
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_240px]">
-              <Input
+              <Input aria-label="Search assessments"
                 value={assessmentListSearch}
                 onChange={(event) => setAssessmentListSearch(event.target.value)}
                 placeholder="Search title, description, category, or type"
               />
               <Select value={assessmentListCategoryFilter} onValueChange={setAssessmentListCategoryFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2302,13 +2302,13 @@ export function TrainerAssessmentStudio({
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_220px_220px]">
-              <Input
+              <Input aria-label="Search assignments"
                 value={assignmentSearch}
                 onChange={(event) => setAssignmentSearch(event.target.value)}
                 placeholder="Search category, assessment, title, or target"
               />
               <Select value={assignmentTargetFilter} onValueChange={(value: 'all' | 'batch' | 'wave' | 'trainee') => setAssignmentTargetFilter(value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Target type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2319,7 +2319,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={assignmentStatusFilter} onValueChange={(value: AssignmentStatusFilter) => setAssignmentStatusFilter(value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2438,13 +2438,13 @@ export function TrainerAssessmentStudio({
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_220px_220px_180px_220px_170px]">
-              <Input
+              <Input aria-label="Search results"
                 value={resultsSearch}
                 onChange={(event) => setResultsSearch(event.target.value)}
                 placeholder="Search trainee, assessment, category, or certificate"
               />
               <Select value={resultsCategoryFilter} onValueChange={setResultsCategoryFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2457,7 +2457,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={resultsBatchFilter} onValueChange={setResultsBatchFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Batch / Wave">
                   <SelectValue placeholder="Batch / Wave" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2470,7 +2470,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={resultsWaveFilter} onValueChange={setResultsWaveFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Wave">
                   <SelectValue placeholder="Wave" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2483,7 +2483,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={resultsTraineeFilter} onValueChange={setResultsTraineeFilter}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Trainee">
                   <SelectValue placeholder="Trainee" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2496,7 +2496,7 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <Select value={resultsStatusFilter} onValueChange={(value: 'all' | 'pass' | 'fail') => setResultsStatusFilter(value)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Status">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2506,8 +2506,8 @@ export function TrainerAssessmentStudio({
                 </SelectContent>
               </Select>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Input type="date" value={resultsDateFrom} onChange={(event) => setResultsDateFrom(event.target.value)} />
-                <Input type="date" value={resultsDateTo} onChange={(event) => setResultsDateTo(event.target.value)} />
+                <Input aria-label="From date" type="date" value={resultsDateFrom} onChange={(event) => setResultsDateFrom(event.target.value)} />
+                <Input aria-label="To date" type="date" value={resultsDateTo} onChange={(event) => setResultsDateTo(event.target.value)} />
               </div>
             </div>
 
@@ -2589,15 +2589,15 @@ export function TrainerAssessmentStudio({
           <div className="space-y-3">
             <div>
               <Label>Category Name</Label>
-              <Input className="mt-2" value={categoryDraft.title} onChange={(event) => setCategoryDraft((current) => ({ ...current, title: event.target.value }))} />
+              <Input aria-label="Category Name" className="mt-2" value={categoryDraft.title} onChange={(event) => setCategoryDraft((current) => ({ ...current, title: event.target.value }))} />
             </div>
             <div>
               <Label>Description</Label>
-              <Textarea className="mt-2" rows={4} value={categoryDraft.description} onChange={(event) => setCategoryDraft((current) => ({ ...current, description: event.target.value }))} />
+              <Textarea aria-label="Description" className="mt-2" rows={4} value={categoryDraft.description} onChange={(event) => setCategoryDraft((current) => ({ ...current, description: event.target.value }))} />
             </div>
             <div>
               <Label>Passing Score</Label>
-              <Input className="mt-2" type="number" min={0} max={100} value={categoryDraft.passingScore} onChange={(event) => setCategoryDraft((current) => ({ ...current, passingScore: event.target.value }))} />
+              <Input aria-label="Passing Score" className="mt-2" type="number" min={0} max={100} value={categoryDraft.passingScore} onChange={(event) => setCategoryDraft((current) => ({ ...current, passingScore: event.target.value }))} />
             </div>
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setCategoryDialogOpen(false)}>
@@ -2622,7 +2622,7 @@ export function TrainerAssessmentStudio({
             <div>
               <Label>Category</Label>
               <Select value={assessmentDraft.categoryId} onValueChange={(value) => setAssessmentDraft((current) => ({ ...current, categoryId: value }))}>
-                <SelectTrigger className="mt-2">
+                <SelectTrigger aria-label="Category" className="mt-2">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2636,17 +2636,17 @@ export function TrainerAssessmentStudio({
             </div>
             <div>
               <Label>Assessment Title</Label>
-              <Input className="mt-2" value={assessmentDraft.title} onChange={(event) => setAssessmentDraft((current) => ({ ...current, title: event.target.value }))} />
+              <Input aria-label="Assessment Title" className="mt-2" value={assessmentDraft.title} onChange={(event) => setAssessmentDraft((current) => ({ ...current, title: event.target.value }))} />
             </div>
             <div>
               <Label>Description</Label>
-              <Textarea className="mt-2" rows={4} value={assessmentDraft.description} onChange={(event) => setAssessmentDraft((current) => ({ ...current, description: event.target.value }))} />
+              <Textarea aria-label="Description" className="mt-2" rows={4} value={assessmentDraft.description} onChange={(event) => setAssessmentDraft((current) => ({ ...current, description: event.target.value }))} />
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               <div>
                 <Label>Assessment Type</Label>
                 <Select value={assessmentDraft.type} onValueChange={(value: AssessmentDraft['type']) => setAssessmentDraft((current) => ({ ...current, type: value }))}>
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Assessment Type" className="mt-2">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2662,7 +2662,7 @@ export function TrainerAssessmentStudio({
                     <div className="text-sm font-medium text-slate-900">Published</div>
                     <div className="text-xs text-slate-500">Published assessments are ready to be assigned.</div>
                   </div>
-                  <Switch checked={assessmentDraft.isPublished} onCheckedChange={(value) => setAssessmentDraft((current) => ({ ...current, isPublished: value }))} />
+                  <Switch aria-label="Published" checked={assessmentDraft.isPublished} onCheckedChange={(value) => setAssessmentDraft((current) => ({ ...current, isPublished: value }))} />
                 </div>
               </div>
             </div>
@@ -2696,7 +2696,7 @@ export function TrainerAssessmentStudio({
                     setQuestionDraft((current) => ({ ...current, categoryId: value, assessmentId: nextAssessmentId }))
                   }}
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Category" className="mt-2">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2711,7 +2711,7 @@ export function TrainerAssessmentStudio({
               <div>
                 <Label>Assessment</Label>
                 <Select value={questionDraft.assessmentId} onValueChange={(value) => setQuestionDraft((current) => ({ ...current, assessmentId: value }))}>
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Assessment" className="mt-2">
                     <SelectValue placeholder="Select assessment" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2725,18 +2725,18 @@ export function TrainerAssessmentStudio({
               </div>
               <div>
                 <Label>Question Number</Label>
-                <Input className="mt-2" type="number" min={1} value={questionDraft.questionNumber} onChange={(event) => setQuestionDraft((current) => ({ ...current, questionNumber: event.target.value }))} />
+                <Input aria-label="Question Number" className="mt-2" type="number" min={1} value={questionDraft.questionNumber} onChange={(event) => setQuestionDraft((current) => ({ ...current, questionNumber: event.target.value }))} />
               </div>
             </div>
             <div>
               <Label>Question Text</Label>
-              <Textarea className="mt-2" rows={4} value={questionDraft.questionText} onChange={(event) => setQuestionDraft((current) => ({ ...current, questionText: event.target.value }))} />
+              <Textarea aria-label="Question Text" className="mt-2" rows={4} value={questionDraft.questionText} onChange={(event) => setQuestionDraft((current) => ({ ...current, questionText: event.target.value }))} />
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               {questionDraft.choices.map((choice, index) => (
                 <div key={`choice-${index}`}>
                   <Label>Choice {index + 1}</Label>
-                  <Input
+                  <Input aria-label={`Choice ${index + 1}`}
                     className="mt-2"
                     value={choice}
                     onChange={(event) =>
@@ -2757,7 +2757,7 @@ export function TrainerAssessmentStudio({
                   value={questionDraft.correctAnswer || 'none'}
                   onValueChange={(value) => setQuestionDraft((current) => ({ ...current, correctAnswer: value === 'none' ? '' : value }))}
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Correct Answer" className="mt-2">
                     <SelectValue placeholder="Select the correct choice" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2776,7 +2776,7 @@ export function TrainerAssessmentStudio({
               <div>
                 <Label>Difficulty</Label>
                 <Select value={questionDraft.difficulty || 'none'} onValueChange={(value) => setQuestionDraft((current) => ({ ...current, difficulty: value === 'none' ? '' : value as QuestionDraft['difficulty'] }))}>
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Difficulty" className="mt-2">
                     <SelectValue placeholder="Optional difficulty" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2790,11 +2790,11 @@ export function TrainerAssessmentStudio({
             </div>
             <div>
               <Label>Points</Label>
-              <Input className="mt-2" type="number" min={1} value={questionDraft.points} onChange={(event) => setQuestionDraft((current) => ({ ...current, points: event.target.value }))} />
+              <Input aria-label="Points" className="mt-2" type="number" min={1} value={questionDraft.points} onChange={(event) => setQuestionDraft((current) => ({ ...current, points: event.target.value }))} />
             </div>
             <div>
               <Label>Explanation</Label>
-              <Textarea className="mt-2" rows={4} value={questionDraft.explanation} onChange={(event) => setQuestionDraft((current) => ({ ...current, explanation: event.target.value }))} />
+              <Textarea aria-label="Explanation" className="mt-2" rows={4} value={questionDraft.explanation} onChange={(event) => setQuestionDraft((current) => ({ ...current, explanation: event.target.value }))} />
             </div>
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setQuestionDialogOpen(false)}>
@@ -2837,7 +2837,7 @@ export function TrainerAssessmentStudio({
                     }))
                   }}
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Category" className="mt-2">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2865,7 +2865,7 @@ export function TrainerAssessmentStudio({
                     }))
                   }}
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Assessment" className="mt-2">
                     <SelectValue placeholder="Select assessment" />
                   </SelectTrigger>
                   <SelectContent>
@@ -2879,13 +2879,13 @@ export function TrainerAssessmentStudio({
               </div>
               <div>
                 <Label>Assignment Title</Label>
-                <Input className="mt-2" value={assignmentDraft.title} onChange={(event) => setAssignmentDraft((current) => ({ ...current, title: event.target.value }))} />
+                <Input aria-label="Assignment Title" className="mt-2" value={assignmentDraft.title} onChange={(event) => setAssignmentDraft((current) => ({ ...current, title: event.target.value }))} />
               </div>
             </div>
 
             <div>
               <Label>Description</Label>
-              <Textarea className="mt-2" rows={3} value={assignmentDraft.description} onChange={(event) => setAssignmentDraft((current) => ({ ...current, description: event.target.value }))} />
+              <Textarea aria-label="Description" className="mt-2" rows={3} value={assignmentDraft.description} onChange={(event) => setAssignmentDraft((current) => ({ ...current, description: event.target.value }))} />
             </div>
 
             <div className="grid gap-3 xl:grid-cols-3">
@@ -2902,7 +2902,7 @@ export function TrainerAssessmentStudio({
                     }))
                   }
                 >
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Assign to" className="mt-2">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2922,7 +2922,7 @@ export function TrainerAssessmentStudio({
                 </Label>
                 {assignmentDraft.targetType === 'wave' ? (
                   <Select value={assignmentDraft.waveNumber || 'none'} onValueChange={(value) => setAssignmentDraft((current) => ({ ...current, waveNumber: value === 'none' ? '' : value }))}>
-                    <SelectTrigger className="mt-2">
+                    <SelectTrigger aria-label="Select wave" className="mt-2">
                       <SelectValue placeholder="Select wave" />
                     </SelectTrigger>
                     <SelectContent>
@@ -2936,7 +2936,7 @@ export function TrainerAssessmentStudio({
                   </Select>
                 ) : (
                   <Select value={assignmentDraft.targetId} onValueChange={(value) => setAssignmentDraft((current) => ({ ...current, targetId: value }))}>
-                    <SelectTrigger className="mt-2">
+                    <SelectTrigger aria-label="Target" className="mt-2">
                       <SelectValue placeholder={`Select ${assignmentDraft.targetType === 'batch' ? 'batch' : 'trainee'}`} />
                     </SelectTrigger>
                     <SelectContent>
@@ -2959,7 +2959,7 @@ export function TrainerAssessmentStudio({
               <div>
                 <Label>Assignment Mode</Label>
                 <Select value={assignmentDraft.assignmentMode} onValueChange={(value: AssignmentDraft['assignmentMode']) => setAssignmentDraft((current) => ({ ...current, assignmentMode: value }))}>
-                  <SelectTrigger className="mt-2">
+                  <SelectTrigger aria-label="Assignment Mode" className="mt-2">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -2974,19 +2974,19 @@ export function TrainerAssessmentStudio({
             <div className="grid gap-3 xl:grid-cols-4">
               <div>
                 <Label>Due Date</Label>
-                <Input className="mt-2" type="date" value={assignmentDraft.dueAt} onChange={(event) => setAssignmentDraft((current) => ({ ...current, dueAt: event.target.value }))} />
+                <Input aria-label="Due Date" className="mt-2" type="date" value={assignmentDraft.dueAt} onChange={(event) => setAssignmentDraft((current) => ({ ...current, dueAt: event.target.value }))} />
               </div>
               <div>
                 <Label>Passing Score</Label>
-                <Input className="mt-2" type="number" min={0} max={100} value={assignmentDraft.passingScore} onChange={(event) => setAssignmentDraft((current) => ({ ...current, passingScore: event.target.value }))} />
+                <Input aria-label="Passing Score" className="mt-2" type="number" min={0} max={100} value={assignmentDraft.passingScore} onChange={(event) => setAssignmentDraft((current) => ({ ...current, passingScore: event.target.value }))} />
               </div>
               <div>
                 <Label>Maximum Attempts</Label>
-                <Input className="mt-2" type="number" min={1} value={assignmentDraft.maximumAttempts} onChange={(event) => setAssignmentDraft((current) => ({ ...current, maximumAttempts: event.target.value }))} />
+                <Input aria-label="Maximum Attempts" className="mt-2" type="number" min={1} value={assignmentDraft.maximumAttempts} onChange={(event) => setAssignmentDraft((current) => ({ ...current, maximumAttempts: event.target.value }))} />
               </div>
               <div>
                 <Label>Timer (Minutes)</Label>
-                <Input className="mt-2" type="number" min={1} value={assignmentDraft.timeLimitMinutes} onChange={(event) => setAssignmentDraft((current) => ({ ...current, timeLimitMinutes: event.target.value }))} />
+                <Input aria-label="Timer (Minutes)" className="mt-2" type="number" min={1} value={assignmentDraft.timeLimitMinutes} onChange={(event) => setAssignmentDraft((current) => ({ ...current, timeLimitMinutes: event.target.value }))} />
               </div>
             </div>
 
@@ -3004,14 +3004,14 @@ export function TrainerAssessmentStudio({
                       <div className="text-sm font-medium text-slate-900">Shuffle answer choices</div>
                       <div className="text-xs text-slate-500">Randomize choice order on every attempt.</div>
                     </div>
-                    <Switch checked={assignmentDraft.shuffleChoices} onCheckedChange={(value) => setAssignmentDraft((current) => ({ ...current, shuffleChoices: value }))} />
+                    <Switch aria-label="Shuffle answer choices" checked={assignmentDraft.shuffleChoices} onCheckedChange={(value) => setAssignmentDraft((current) => ({ ...current, shuffleChoices: value }))} />
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <div className="text-sm font-medium text-slate-900">Shuffle question order</div>
                       <div className="text-xs text-slate-500">Serve questions in a different order each time.</div>
                     </div>
-                    <Switch checked={assignmentDraft.shuffleQuestions} onCheckedChange={(value) => setAssignmentDraft((current) => ({ ...current, shuffleQuestions: value }))} />
+                    <Switch aria-label="Shuffle question order" checked={assignmentDraft.shuffleQuestions} onCheckedChange={(value) => setAssignmentDraft((current) => ({ ...current, shuffleQuestions: value }))} />
                   </div>
                 </div>
               </div>
@@ -3028,7 +3028,7 @@ export function TrainerAssessmentStudio({
                 {assignmentDraft.assignmentMode === 'random_subset' ? (
                   <div className="mt-4">
                     <Label>Random Question Count</Label>
-                    <Input className="mt-2" type="number" min={1} value={assignmentDraft.randomQuestionCount} onChange={(event) => setAssignmentDraft((current) => ({ ...current, randomQuestionCount: event.target.value }))} />
+                    <Input aria-label="Random Question Count" className="mt-2" type="number" min={1} value={assignmentDraft.randomQuestionCount} onChange={(event) => setAssignmentDraft((current) => ({ ...current, randomQuestionCount: event.target.value }))} />
                   </div>
                 ) : null}
               </div>
@@ -3045,7 +3045,7 @@ export function TrainerAssessmentStudio({
                         : 'These selected questions define the pool for random draws. Leave blank to use the full assessment pool.'}
                     </div>
                   </div>
-                  <Input
+                  <Input aria-label="Search questions"
                     className="max-w-sm"
                     value={assignmentQuestionSearch}
                     onChange={(event) => setAssignmentQuestionSearch(event.target.value)}
@@ -3124,15 +3124,15 @@ export function TrainerAssessmentStudio({
               </div>
               <div>
                 <Label>Feedback</Label>
-                <Textarea className="mt-2" rows={4} value={coachingDraft.feedback} onChange={(event) => setCoachingDraft((current) => ({ ...current, feedback: event.target.value }))} />
+                <Textarea aria-label="Feedback" className="mt-2" rows={4} value={coachingDraft.feedback} onChange={(event) => setCoachingDraft((current) => ({ ...current, feedback: event.target.value }))} />
               </div>
               <div>
                 <Label>Trainer Note</Label>
-                <Textarea className="mt-2" rows={3} value={coachingDraft.trainerNote} onChange={(event) => setCoachingDraft((current) => ({ ...current, trainerNote: event.target.value }))} />
+                <Textarea aria-label="Trainer Note" className="mt-2" rows={3} value={coachingDraft.trainerNote} onChange={(event) => setCoachingDraft((current) => ({ ...current, trainerNote: event.target.value }))} />
               </div>
               <div>
                 <Label>Action Items</Label>
-                <Textarea className="mt-2" rows={3} value={coachingDraft.actionItems} onChange={(event) => setCoachingDraft((current) => ({ ...current, actionItems: event.target.value }))} />
+                <Textarea aria-label="Action Items" className="mt-2" rows={3} value={coachingDraft.actionItems} onChange={(event) => setCoachingDraft((current) => ({ ...current, actionItems: event.target.value }))} />
               </div>
               <div className="flex justify-end gap-3">
                 <Button type="button" variant="outline" onClick={() => setCoachingTarget(null)}>

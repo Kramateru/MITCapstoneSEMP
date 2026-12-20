@@ -13,7 +13,7 @@ Tracks the work in `improvements.md`. Check items off as they land.
 
 ## 2. UI and usability
 
-- [ ] Audit spacing, typography, colors, navigation, shared controls for consistency
+- [x] Audit shared controls: progress bar uses theme tokens (was a light gradient in dark mode, and never passed `value` to Radix so screen readers heard "indeterminate"); stat labels sentence case; brand color auto-adjusted to WCAG AA per theme (`accessiblePrimary` in `utils/user-settings.ts`: #007bff -> #0071eb light, #1f8bff + dark text in dark)
 - [x] Page scrolling: `<main>` had `overflow-y-auto overscroll-contain` without a bounded height, which blocked wheel/touch scroll. Now the document scrolls; desktop sidebar is `sticky` full-height; no horizontal overflow (checked at 1440 and 390 on admin users/audit trail, trainee dashboard)
 - [x] Shell polish (unslop): sidebar 264px (72px collapsed), 40px nav rows in one icon column, sentence-case section labels, no glow/wash/tiles/hover lift, one active style; theme toggle and collapse button moved to the sidebar footer; header is breadcrumbs + title + profile only (role pills and repeated role blurbs removed)
 - [x] Uppercase tracked labels neutralised app-wide in pages and dialogs (certificate preview keeps its caps); kicker pill is regular weight, no tracking
@@ -21,18 +21,18 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [x] Tablet width (820px): no horizontal scroll on admin analytics, audit trail, coaching
 - [x] Search inputs: shared `Input` padding no longer overrides `pl-9`, so icons don't cover text
 - [x] Settings race: slow settings load or older save no longer overwrites a newer theme/sidebar change
-- [ ] Check layouts at tablet width and on trainer screens
+- [x] Layouts at 820px and 1440px on all 28 sidebar pages (3 roles): no horizontal overflow, no failed loads
 - [x] Shell a11y: closed off-canvas sidebar no longer tabbable (`invisible`); removed stray focusable `aria-hidden` button
-- [ ] Accessibility per screen: keyboard nav, visible focus, labels, contrast
-- [ ] Loading, empty, success, error states on every data screen
+- [x] Accessibility per screen (axe wcag2a/aa sweep, every page, light/dark/tablet): about 260 unnamed fields, selects, switches and progress bars named; contrast fixed; tab panels get a focus ring; pie chart has a text equivalent; scrollable charts focusable; forced-password-change dims the rest with `inert` (was mouse-only `pointer-events-none`). Left: one intermittent `div.h-9` with `aria-label` on trainer pages after long navigation, not reproduced in isolation
+- [x] Error states: with every API call failing, each data page now says so with "Try again" (`LoadErrorPanel`). Before, batches, microlearning (trainer and trainee), call simulation, admin users/coaching and the trainee dashboard showed a false "nothing here yet" empty state
 - [x] Sidebar: header collapse/expand button (desktop), labelled, `aria-expanded`, saved via `saveUserSettings` with rollback on failure
 - [x] Theme toggle in header (light/dark), saved to account
 - [x] Dark theme: shell background and top-nav cards use tokens; `globals.css` dark fallbacks for `bg-slate-50/100`, `bg-white/72..96`, `*-50/*-100` tints, `*-200` borders, `*-700..900` tint text
 - [x] Dark theme: Tailwind `dark:` classes now follow the app's `.dark` class (`@custom-variant dark`), not only the OS setting
 - [x] Dark theme: body, shared surface classes (`workspace-shell`, `data-card`, `metric-card`, …), status pills, kicker labels, white-gradient `bg-[linear-gradient(...)]` panels, `text-slate-950`
-- [ ] Dark theme: visually check charts, dialogs, toasts, certificate preview
+- [x] Dark theme: every page checked by screenshot and axe; `*-600`/`*-950` tint text added to the dark fallbacks (sky-950 text was 1.17:1). Dialogs and certificate preview not opened by the sweep
 - [x] Clutter: removed "Live Workspace" badge and "N Links" pill
-- [ ] Cut clutter per screen: hierarchy, concise copy, purposeful cards
+- [~] Clutter: removed developer copy shown to users ("Supabase-backed", "websocket connected", bucket names, "saved to the active database"). Per-screen card restructuring not done
 
 ## 3. Activity logs
 

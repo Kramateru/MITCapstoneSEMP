@@ -674,7 +674,7 @@ export default function TrainerCoachingHub({
               <div className="space-y-2">
                 <Label>Batch / Wave</Label>
                 <Select value={selectedBatchId} onValueChange={setSelectedBatchId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Batch / Wave">
                     <SelectValue placeholder="Choose a batch" />
                   </SelectTrigger>
                   <SelectContent>
@@ -691,7 +691,7 @@ export default function TrainerCoachingHub({
               <div className="space-y-2">
                 <Label>Trainee</Label>
                 <Select value={selectedTraineeId} onValueChange={setSelectedTraineeId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Trainee">
                     <SelectValue placeholder="Choose a trainee" />
                   </SelectTrigger>
                   <SelectContent>
@@ -832,29 +832,29 @@ export default function TrainerCoachingHub({
 
                   <div className="space-y-2">
                     <Label>Strengths</Label>
-                    <Textarea value={formState.strengths} onChange={(event) => setFormState((current) => ({ ...current, strengths: event.target.value }))} rows={4} />
+                    <Textarea aria-label="Strengths" value={formState.strengths} onChange={(event) => setFormState((current) => ({ ...current, strengths: event.target.value }))} rows={4} />
                   </div>
                   <div className="space-y-2">
                     <Label>Opportunities</Label>
-                    <Textarea value={formState.opportunities} onChange={(event) => setFormState((current) => ({ ...current, opportunities: event.target.value }))} rows={4} />
+                    <Textarea aria-label="Opportunities" value={formState.opportunities} onChange={(event) => setFormState((current) => ({ ...current, opportunities: event.target.value }))} rows={4} />
                   </div>
                   <div className="space-y-2">
                     <Label>Action Plan</Label>
-                    <Textarea value={formState.actionPlan} onChange={(event) => setFormState((current) => ({ ...current, actionPlan: event.target.value }))} rows={4} />
+                    <Textarea aria-label="Action Plan" value={formState.actionPlan} onChange={(event) => setFormState((current) => ({ ...current, actionPlan: event.target.value }))} rows={4} />
                   </div>
                   <div className="grid gap-4 md:grid-cols-3">
                     <div className="space-y-2">
                       <Label>Target Date</Label>
-                      <Input type="date" value={formState.targetDate} onChange={(event) => setFormState((current) => ({ ...current, targetDate: event.target.value }))} />
+                      <Input aria-label="Target Date" type="date" value={formState.targetDate} onChange={(event) => setFormState((current) => ({ ...current, targetDate: event.target.value }))} />
                     </div>
                     <div className="space-y-2">
                       <Label>Coaching Minutes</Label>
-                      <Input type="number" min={1} value={formState.coachingMinutes} onChange={(event) => setFormState((current) => ({ ...current, coachingMinutes: Number(event.target.value) || 0 }))} />
+                      <Input aria-label="Coaching Minutes" type="number" min={1} value={formState.coachingMinutes} onChange={(event) => setFormState((current) => ({ ...current, coachingMinutes: Number(event.target.value) || 0 }))} />
                     </div>
                     <div className="space-y-2">
                       <Label>Verdict</Label>
                       <Select value={formState.competencyStatus} onValueChange={(value) => setFormState((current) => ({ ...current, competencyStatus: value as CompetencyStatus }))}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Verdict">
                           <SelectValue placeholder="Choose a verdict" />
                         </SelectTrigger>
                         <SelectContent>
@@ -867,7 +867,7 @@ export default function TrainerCoachingHub({
                   </div>
                   <div className="space-y-2">
                     <Label>Trainer Remarks</Label>
-                    <Textarea value={formState.trainerRemarks} onChange={(event) => setFormState((current) => ({ ...current, trainerRemarks: event.target.value }))} rows={3} />
+                    <Textarea aria-label="Trainer Remarks" value={formState.trainerRemarks} onChange={(event) => setFormState((current) => ({ ...current, trainerRemarks: event.target.value }))} rows={3} />
                   </div>
                   <div className="flex flex-wrap justify-end gap-3">
                     <Button type="button" variant="outline" onClick={() => void submitCoachingLog(false)} disabled={!selectedCategory || selectedCategoryIsLocked || isSubmitting}>
@@ -923,9 +923,9 @@ export default function TrainerCoachingHub({
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-4">
-                <Input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search trainee, mock call, or coaching ID" />
+                <Input aria-label="Search trainee, mock call, or coaching ID" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search trainee, mock call, or coaching ID" />
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger><SelectValue placeholder="Delivery status" /></SelectTrigger>
+                  <SelectTrigger aria-label="Delivery status"><SelectValue placeholder="Delivery status" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All delivery statuses</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>
@@ -934,7 +934,7 @@ export default function TrainerCoachingHub({
                   </SelectContent>
                 </Select>
                 <Select value={competencyFilter} onValueChange={setCompetencyFilter}>
-                  <SelectTrigger><SelectValue placeholder="Competency status" /></SelectTrigger>
+                  <SelectTrigger aria-label="Competency status"><SelectValue placeholder="Competency status" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All verdicts</SelectItem>
                     <SelectItem value="pending">Pending</SelectItem>

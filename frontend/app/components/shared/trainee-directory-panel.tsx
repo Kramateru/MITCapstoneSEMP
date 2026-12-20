@@ -140,7 +140,7 @@ export function TraineeDirectoryPanel() {
       <div className="flex-1">
         <div className="relative">
           <LazyIcon name="Search" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search by name or email"
             placeholder="Search by name or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}

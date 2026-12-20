@@ -165,7 +165,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Trainer</Label>
           <Select value={value.trainerId || NONE_VALUE} onValueChange={(nextValue) => setField('trainerId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Trainer" className="w-full">
               <SelectValue placeholder="All trainers" />
             </SelectTrigger>
             <SelectContent>
@@ -182,7 +182,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Batch</Label>
           <Select value={value.batchId || NONE_VALUE} onValueChange={(nextValue) => setField('batchId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Batch" className="w-full">
               <SelectValue placeholder="All batches" />
             </SelectTrigger>
             <SelectContent>
@@ -199,7 +199,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Trainee</Label>
           <Select value={value.traineeId || NONE_VALUE} onValueChange={(nextValue) => setField('traineeId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Trainee" className="w-full">
               <SelectValue placeholder="All trainees" />
             </SelectTrigger>
             <SelectContent>
@@ -216,7 +216,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Module</Label>
           <Select value={value.moduleId || NONE_VALUE} onValueChange={(nextValue) => setField('moduleId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Module" className="w-full">
               <SelectValue placeholder="All modules" />
             </SelectTrigger>
             <SelectContent>
@@ -233,7 +233,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Assessment</Label>
           <Select value={value.assessmentId || NONE_VALUE} onValueChange={(nextValue) => setField('assessmentId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Assessment" className="w-full">
               <SelectValue placeholder="All assessments" />
             </SelectTrigger>
             <SelectContent>
@@ -250,7 +250,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Exercise</Label>
           <Select value={value.exerciseId || NONE_VALUE} onValueChange={(nextValue) => setField('exerciseId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Exercise" className="w-full">
               <SelectValue placeholder="All exercises" />
             </SelectTrigger>
             <SelectContent>
@@ -267,7 +267,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Completion Status</Label>
           <Select value={value.completionStatus || NONE_VALUE} onValueChange={(nextValue) => setField('completionStatus', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Completion Status" className="w-full">
               <SelectValue placeholder="All statuses" />
             </SelectTrigger>
             <SelectContent>
@@ -284,7 +284,7 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Performance Level</Label>
           <Select value={value.performanceLevel || NONE_VALUE} onValueChange={(nextValue) => setField('performanceLevel', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Performance Level" className="w-full">
               <SelectValue placeholder="All levels" />
             </SelectTrigger>
             <SelectContent>
@@ -300,12 +300,12 @@ export function AdminLearningFilterBar({ value, options, onChange }: Props) {
 
         <div className="space-y-2">
           <Label>Start Date</Label>
-          <Input className="w-full" type="date" value={value.startDate} onChange={(event) => setField('startDate', event.target.value)} />
+          <Input aria-label="Start Date" className="w-full" type="date" value={value.startDate} onChange={(event) => setField('startDate', event.target.value)} />
         </div>
 
         <div className="space-y-2">
           <Label>End Date</Label>
-          <Input className="w-full" type="date" value={value.endDate} onChange={(event) => setField('endDate', event.target.value)} />
+          <Input aria-label="End Date" className="w-full" type="date" value={value.endDate} onChange={(event) => setField('endDate', event.target.value)} />
         </div>
 
         <div className="dashboard-form-actions">

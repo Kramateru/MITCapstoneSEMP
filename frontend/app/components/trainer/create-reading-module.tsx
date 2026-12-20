@@ -144,7 +144,7 @@ export function CreateReadingModule() {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid gap-4">
               <Field label="Module Title" required>
-                <Input value={formData.title} onChange={(e) => setField('title', e.target.value)} placeholder="Customer Service Pronunciation" />
+                <Input aria-label="Customer Service Pronunciation" value={formData.title} onChange={(e) => setField('title', e.target.value)} placeholder="Customer Service Pronunciation" />
               </Field>
             </div>
 

@@ -404,7 +404,7 @@ export default function TraineeCertificatesWorkspace() {
                         <GraduationCap className={`size-5 ${isSelected ? 'text-sky-700' : 'text-amber-600'}`} />
                       </div>
                       <div className="mt-3 text-sm text-slate-600">{certificate.certificate_no}</div>
-                      <div className="mt-1 text-xs text-slate-500">{formatDateLabel(certificate.issued_at)}</div>
+                      <div className="mt-1 text-xs text-slate-600">{formatDateLabel(certificate.issued_at)}</div>
                     </button>
                   );
                 })}

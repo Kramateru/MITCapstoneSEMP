@@ -183,7 +183,7 @@ export function TrainerTraineeStatusPanel() {
         <div className="flex-1">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <Input aria-label="Search by name or email"
               placeholder="Search by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -192,7 +192,7 @@ export function TrainerTraineeStatusPanel() {
           </div>
         </div>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-          <SelectTrigger className="w-full sm:w-40">
+          <SelectTrigger aria-label="Status" className="w-full sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

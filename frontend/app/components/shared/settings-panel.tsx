@@ -13,7 +13,7 @@ import {
     type SystemSettingsPayload,
     type UserDashboardSettings,
 } from '@/app/utils/user-settings';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
@@ -49,13 +49,14 @@ function SettingToggleRow({
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
+  const id = useId();
   return (
     <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-card/90 px-4 py-4 shadow-sm">
       <div className="space-y-1">
-        <Label className="text-sm font-semibold text-foreground">{title}</Label>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <Label htmlFor={id} className="text-sm font-semibold text-foreground">{title}</Label>
+        <p id={`${id}-description`} className="text-sm text-muted-foreground">{description}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch id={id} aria-describedby={`${id}-description`} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
   );
 }
@@ -123,7 +124,7 @@ function SummarySection({
 }) {
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">{title}</h4>
+      <h4 className="text-sm font-semibold text-primary">{title}</h4>
       <ul className="space-y-2 pl-5 text-sm text-foreground">
         {items.map((item) => (
           <li key={`${title}-${item}`} className="list-disc">

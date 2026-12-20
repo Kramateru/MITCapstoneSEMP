@@ -676,20 +676,20 @@ export default function TrainerUsersPage() {
             )}
 
             <div className="space-y-3">
-              <input
+              <input aria-label="Email address"
                 className="w-full rounded border px-3 py-2"
                 placeholder="Email address"
                 value={form.email}
                 onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
               />
-              <input
+              <input aria-label="Full name"
                 className="w-full rounded border px-3 py-2"
                 placeholder="Full name"
                 value={form.full_name}
                 onChange={(event) => setForm((current) => ({ ...current, full_name: event.target.value }))}
               />
-              <input className="w-full rounded border bg-gray-50 px-3 py-2 text-gray-600" value="trainee" readOnly />
-              <input
+              <input aria-label="Role" className="w-full rounded border bg-gray-50 px-3 py-2 text-gray-600" value="trainee" readOnly />
+              <input aria-label="Default password"
                 className="w-full rounded border bg-gray-50 px-3 py-2 text-gray-600"
                 value={DEFAULT_TRAINEE_PASSWORD}
                 readOnly
@@ -786,7 +786,7 @@ export default function TrainerUsersPage() {
               <div className="dashboard-control-row xl:justify-end">
                 <div className="relative flex-1 xl:max-w-[24rem]">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input
+                  <input aria-label="Search by name or email"
                     type="text"
                     placeholder="Search by name or email..."
                     value={rosterSearch}
@@ -794,7 +794,7 @@ export default function TrainerUsersPage() {
                     className="w-full rounded border border-gray-200 pl-10 pr-3 py-2 text-sm"
                   />
                 </div>
-                <select
+                <select aria-label="Status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
                   className="w-full rounded border border-gray-200 px-3 py-2 text-sm sm:w-44"
@@ -870,7 +870,7 @@ export default function TrainerUsersPage() {
                 </label>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <input
+                  <input aria-label="Search registered trainees"
                     className="w-full rounded border bg-white pl-9 pr-3 py-2"
                     placeholder="Search registered trainees"
                     value={rosterSearch}
@@ -882,7 +882,7 @@ export default function TrainerUsersPage() {
                 <label className="text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Status
                 </label>
-                <select
+                <select aria-label="Status"
                   className="w-full rounded border bg-white px-3 py-2"
                   value={statusFilter}
                   onChange={(event) =>
@@ -899,7 +899,7 @@ export default function TrainerUsersPage() {
                 <label className="text-xs font-semibold uppercase tracking-wide text-gray-600">
                   Target Batch / Wave
                 </label>
-                <select
+                <select aria-label="Target batch / wave"
                   className="w-full rounded border bg-white px-3 py-2"
                   value={assignmentBatchId}
                   onChange={(event) => setAssignmentBatchId(event.target.value)}
@@ -969,7 +969,7 @@ export default function TrainerUsersPage() {
                   title={isInactive ? 'Inactive trainees must be reactivated before joining a batch.' : undefined}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <input
+                    <input aria-label="Select trainee"
                       type="checkbox"
                       className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300"
                       checked={isSelected}
@@ -1131,7 +1131,7 @@ export default function TrainerUsersPage() {
                       Update trainee information and reassign batch / wave
                     </div>
                     <div className="grid gap-3 md:grid-cols-2">
-                      <input
+                      <input aria-label="Email address"
                         className="w-full rounded border border-blue-200 bg-white px-3 py-2"
                         placeholder="Email address"
                         value={editForm.email}
@@ -1139,7 +1139,7 @@ export default function TrainerUsersPage() {
                           setEditForm((current) => ({ ...current, email: event.target.value }))
                         }
                       />
-                      <input
+                      <input aria-label="Full name"
                         className="w-full rounded border border-blue-200 bg-white px-3 py-2"
                         placeholder="Full name"
                         value={editForm.full_name}
@@ -1147,12 +1147,12 @@ export default function TrainerUsersPage() {
                           setEditForm((current) => ({ ...current, full_name: event.target.value }))
                         }
                       />
-                      <input
+                      <input aria-label="Role"
                         className="w-full rounded border border-blue-200 bg-slate-100 px-3 py-2 text-slate-600"
                         value="trainee"
                         readOnly
                       />
-                      <select
+                      <select aria-label="Batch"
                         className="w-full rounded border border-blue-200 bg-white px-3 py-2"
                         value={editForm.batch_id}
                         onChange={(event) =>

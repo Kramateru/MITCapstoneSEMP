@@ -292,7 +292,7 @@ export function AdminLearningReportWorkspace() {
     }
 
     socket.onopen = () => {
-      setLiveStatus('Live admin report websocket connected.')
+      setLiveStatus('Live updates on')
     }
 
     socket.onclose = () => {
@@ -767,7 +767,7 @@ export function AdminLearningReportWorkspace() {
                     </div>
 
                     {(data?.performance_breakdown || []).some((row) => row.count > 0) ? (
-                      <div className="chart-scroll-shell">
+                      <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                         <div className="chart-scroll-inner h-[240px]">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={data?.performance_breakdown || []} margin={{ top: 24, right: 12, left: 0, bottom: 0 }}>
@@ -843,7 +843,7 @@ export function AdminLearningReportWorkspace() {
                   </CardHeader>
                   <CardContent>
                     {callSimulationRows.length ? (
-                      <div className="chart-scroll-shell">
+                      <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                         <div className="chart-scroll-inner h-[340px]">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={callSimulationRows.slice(0, 10)} margin={{ top: 28, right: 12, left: 0, bottom: 82 }}>

@@ -130,7 +130,7 @@ export function AnalyticsMetaStrip({
           variant="outline"
           className={cn('rounded-full px-3 py-1 text-[11px] font-medium', toneClasses(item.tone))}
         >
-          <span className="opacity-80">{item.label}:</span>
+          <span className="font-normal">{item.label}:</span>
           <span className="ml-1 font-semibold">{item.value}</span>
         </Badge>
       ))}

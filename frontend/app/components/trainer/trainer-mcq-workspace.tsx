@@ -970,7 +970,7 @@ export default function TrainerMcqWorkspace({ panel }: TrainerMcqWorkspaceProps)
               </div>
 
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
-                <Input
+                <Input aria-label="Search questions"
                   value={questionSearch}
                   onChange={(event) => setQuestionSearch(event.target.value)}
                   placeholder="Search question text, options, or explanation"
@@ -1150,7 +1150,7 @@ export default function TrainerMcqWorkspace({ panel }: TrainerMcqWorkspaceProps)
                                   : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                               }`}
                             >
-                              <input
+                              <input aria-label="Select question"
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() =>
@@ -1308,12 +1308,12 @@ export default function TrainerMcqWorkspace({ panel }: TrainerMcqWorkspaceProps)
           </CardHeader>
           <CardContent>
             <div className="mb-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_220px]">
-              <Input
+              <Input aria-label="Search assignments"
                 value={assignmentSearch}
                 onChange={(event) => setAssignmentSearch(event.target.value)}
                 placeholder="Search assignment title, category, batch, or trainee"
               />
-              <select
+              <select aria-label="Target"
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 value={assignmentTargetFilter}
                 onChange={(event) => setAssignmentTargetFilter(event.target.value as 'all' | AssignmentTargetType)}
@@ -1322,7 +1322,7 @@ export default function TrainerMcqWorkspace({ panel }: TrainerMcqWorkspaceProps)
                 <option value="batch">Batch / Wave only</option>
                 <option value="trainee">One trainee only</option>
               </select>
-              <select
+              <select aria-label="Progress"
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 value={assignmentProgressFilter}
                 onChange={(event) =>

@@ -439,7 +439,10 @@ export default function AdminAuditTrailPage() {
               </div>
               <Badge variant="neutral">Roles</Badge>
             </div>
-            <div className="mt-5 h-72">
+            <p className="sr-only">
+              {roleChart.map((entry) => `${labelize(String(entry.role))}: ${entry.count}`).join(', ')}
+            </p>
+            <div className="mt-5 h-72" aria-hidden="true">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={roleChart} dataKey="count" nameKey="role" innerRadius={58} outerRadius={92} paddingAngle={3}>
@@ -485,7 +488,7 @@ export default function AdminAuditTrailPage() {
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm text-muted-foreground">
               <Search className="size-4" />
-              <input
+              <input aria-label="Search audit log"
                 value={filters.search}
                 onChange={(event) => updateFilter('search', event.target.value)}
                 placeholder="Search user, module, action, entity"
@@ -495,35 +498,35 @@ export default function AdminAuditTrailPage() {
           </div>
 
           <div className="dashboard-form-grid mt-5">
-            <select value={filters.role} onChange={(event) => updateFilter('role', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Role" value={filters.role} onChange={(event) => updateFilter('role', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="">All roles</option>
               {options.roles.map((role) => <option key={role} value={role}>{labelize(role)}</option>)}
             </select>
-            <select value={filters.module} onChange={(event) => updateFilter('module', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Module" value={filters.module} onChange={(event) => updateFilter('module', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="">All modules</option>
               {options.modules.map((module) => <option key={module} value={module}>{module}</option>)}
             </select>
-            <select value={filters.action_type} onChange={(event) => updateFilter('action_type', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Action" value={filters.action_type} onChange={(event) => updateFilter('action_type', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="">All actions</option>
               {options.actions.map((action) => <option key={action} value={action}>{labelize(action)}</option>)}
             </select>
-            <select value={filters.severity} onChange={(event) => updateFilter('severity', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Severity" value={filters.severity} onChange={(event) => updateFilter('severity', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="">All severities</option>
               {options.severities.map((severity) => <option key={severity} value={severity}>{labelize(severity)}</option>)}
             </select>
-            <select value={filters.status} onChange={(event) => updateFilter('status', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Status" value={filters.status} onChange={(event) => updateFilter('status', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="">All statuses</option>
               {options.statuses.map((statusValue) => <option key={statusValue} value={statusValue}>{labelize(statusValue)}</option>)}
             </select>
-            <input value={filters.endpoint} onChange={(event) => updateFilter('endpoint', event.target.value)} placeholder="Filter by endpoint" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input value={filters.request_id} onChange={(event) => updateFilter('request_id', event.target.value)} placeholder="Request ID" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input type="date" value={filters.start_date} onChange={(event) => updateFilter('start_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input type="date" value={filters.end_date} onChange={(event) => updateFilter('end_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <select value={filters.sort} onChange={(event) => updateFilter('sort', event.target.value as AuditFilters['sort'])} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <input aria-label="Filter by endpoint" value={filters.endpoint} onChange={(event) => updateFilter('endpoint', event.target.value)} placeholder="Filter by endpoint" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
+            <input aria-label="Request ID" value={filters.request_id} onChange={(event) => updateFilter('request_id', event.target.value)} placeholder="Request ID" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
+            <input aria-label="From date" type="date" value={filters.start_date} onChange={(event) => updateFilter('start_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
+            <input aria-label="To date" type="date" value={filters.end_date} onChange={(event) => updateFilter('end_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
+            <select aria-label="Sort order" value={filters.sort} onChange={(event) => updateFilter('sort', event.target.value as AuditFilters['sort'])} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
             </select>
-            <select value={filters.page_size} onChange={(event) => updateFilter('page_size', Number(event.target.value))} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
+            <select aria-label="Rows per page" value={filters.page_size} onChange={(event) => updateFilter('page_size', Number(event.target.value))} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
               <option value={25}>25 per page</option>
               <option value={50}>50 per page</option>
               <option value={100}>100 per page</option>

@@ -16,6 +16,7 @@ import { openCallSimulationRealtimeStream } from '@/app/lib/assessment/call-simu
 import { trainerSidebarItems } from '@/app/trainer/nav';
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 
 const AlertTriangle = (props: any) => <LazyIcon name="AlertTriangle" {...props} />;
 const CheckCircle2 = (props: any) => <LazyIcon name="CheckCircle2" {...props} />;
@@ -1016,6 +1017,8 @@ export default function TrainerSimFloorPage() {
   const [kpiConfig, setKpiConfig] = useState<KPIConfig | null>(null);
   const [kpiForm, setKpiForm] = useState<KPIConfig>(defaultKpiForm);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [showScenarioDialog, setShowScenarioDialog] = useState(false);
   const [showKpiDialog, setShowKpiDialog] = useState(false);
@@ -1366,6 +1369,7 @@ export default function TrainerSimFloorPage() {
     const load = async () => {
       try {
         setLoading(true);
+        setLoadError(null);
         const results = await Promise.allSettled([
           fetchBatches(),
           fetchScenarioLibrary(),
@@ -1394,22 +1398,22 @@ export default function TrainerSimFloorPage() {
         }
       } catch (error) {
         console.error(error);
-        toast.error('Unable to load Call Simulation batches.');
+        setLoadError('Unable to load Call Simulation batches.');
       } finally {
         setLoading(false);
       }
     };
     void load();
-  }, [fetchBatches, fetchCallToneSettings, fetchScenarioLibrary, fetchSharedAudioAssets]);
+  }, [fetchBatches, fetchCallToneSettings, fetchScenarioLibrary, fetchSharedAudioAssets, reloadKey]);
 
   useEffect(() => {
     if (!selectedBatch) return;
     setAssignBatchId((previous) => previous || selectedBatch);
     void loadBatchData(selectedBatch).catch((error) => {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : 'Unable to load Call Simulation data.');
+      setLoadError(error instanceof Error ? error.message : 'Unable to load Call Simulation data.');
     });
-  }, [loadBatchData, selectedBatch]);
+  }, [loadBatchData, selectedBatch, reloadKey]);
 
   useEffect(() => {
     if (!showAssignDialog || !assignScenarioId || !assignBatchId) {
@@ -3197,6 +3201,8 @@ export default function TrainerSimFloorPage() {
           </Button>
         </div>
 
+        {loadError ? <LoadErrorPanel message={loadError} onRetry={() => setReloadKey((key) => key + 1)} /> : null}
+
         <Card className="border-sky-200/80 bg-slate-50/70 shadow-sm">
           <CardHeader className="pb-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -3251,7 +3257,7 @@ export default function TrainerSimFloorPage() {
                 </div>
                 <div className="mt-4 space-y-2">
                   <Label>Ringer Audio URL</Label>
-                  <Input
+                  <Input aria-label="Ringer Audio URL"
                     value={callToneSettings.ringer_audio_url}
                     onChange={(event) => setCallToneSettings((previous) => ({ ...previous, ringer_audio_url: event.target.value }))}
                     placeholder="Paste a Supabase or public audio URL"
@@ -3341,7 +3347,7 @@ export default function TrainerSimFloorPage() {
                 </div>
                 <div className="mt-4 space-y-2">
                   <Label>Hold Audio URL</Label>
-                  <Input
+                  <Input aria-label="Hold Audio URL"
                     value={callToneSettings.hold_audio_url}
                     onChange={(event) => setCallToneSettings((previous) => ({ ...previous, hold_audio_url: event.target.value }))}
                     placeholder="Paste a Supabase or public audio URL"
@@ -3404,7 +3410,7 @@ export default function TrainerSimFloorPage() {
             </CardHeader>
             <CardContent>
               <Select value={selectedBatch} onValueChange={setSelectedBatch}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Batch">
                   <SelectValue placeholder="Choose a batch" />
                 </SelectTrigger>
                 <SelectContent>
@@ -3928,7 +3934,7 @@ export default function TrainerSimFloorPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label>Scenario Title</Label>
-                    <Input
+                    <Input aria-label="Scenario Title"
                       value={scenarioForm.title}
                       onChange={(event) => setScenarioForm((previous) => ({ ...previous, title: event.target.value }))}
                       placeholder="Inbound member support call"
@@ -3936,7 +3942,7 @@ export default function TrainerSimFloorPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Scenario Topic</Label>
-                    <Input
+                    <Input aria-label="Scenario Topic"
                       value={scenarioForm.topic}
                       onChange={(event) => setScenarioForm((previous) => ({ ...previous, topic: event.target.value }))}
                       placeholder="Verification, billing, eligibility, escalation"
@@ -3945,7 +3951,7 @@ export default function TrainerSimFloorPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Scenario Category</Label>
-                      <Input
+                      <Input aria-label="Scenario Category"
                         value={scenarioForm.category}
                         onChange={(event) => setScenarioForm((previous) => ({ ...previous, category: event.target.value }))}
                         placeholder="Billing, eligibility, escalation"
@@ -3957,7 +3963,7 @@ export default function TrainerSimFloorPage() {
                         value={scenarioForm.difficulty}
                         onValueChange={(value) => setScenarioForm((previous) => ({ ...previous, difficulty: value }))}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Difficulty">
                           <SelectValue placeholder="Select difficulty" />
                         </SelectTrigger>
                         <SelectContent>
@@ -3970,7 +3976,7 @@ export default function TrainerSimFloorPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Description</Label>
-                    <Textarea
+                    <Textarea aria-label="Description"
                       value={scenarioForm.description}
                       onChange={(event) => setScenarioForm((previous) => ({ ...previous, description: event.target.value }))}
                       rows={4}
@@ -3979,7 +3985,7 @@ export default function TrainerSimFloorPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Customer Concept</Label>
-                    <Textarea
+                    <Textarea aria-label="Customer Concept"
                       value={scenarioForm.concept}
                       onChange={(event) => setScenarioForm((previous) => ({ ...previous, concept: event.target.value }))}
                       rows={4}
@@ -3991,7 +3997,7 @@ export default function TrainerSimFloorPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Scenario Group</Label>
-                    <Input
+                    <Input aria-label="Scenario Group"
                       value={scenarioForm.scenario_group_label}
                       onChange={(event) => setScenarioForm((previous) => ({ ...previous, scenario_group_label: event.target.value }))}
                       placeholder="Verification, Escalation, Order Support"
@@ -4013,24 +4019,24 @@ export default function TrainerSimFloorPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Member Name</Label>
-                    <Input value={scenarioForm.member_name} onChange={(event) => setScenarioForm((previous) => ({ ...previous, member_name: event.target.value }))} />
+                    <Input aria-label="Member Name" value={scenarioForm.member_name} onChange={(event) => setScenarioForm((previous) => ({ ...previous, member_name: event.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <Label>Member ID</Label>
-                    <Input value={scenarioForm.member_id} onChange={(event) => setScenarioForm((previous) => ({ ...previous, member_id: event.target.value }))} />
+                    <Input aria-label="Member ID" value={scenarioForm.member_id} onChange={(event) => setScenarioForm((previous) => ({ ...previous, member_id: event.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <Label>Plan Type</Label>
-                    <Input value={scenarioForm.plan_type} onChange={(event) => setScenarioForm((previous) => ({ ...previous, plan_type: event.target.value }))} />
+                    <Input aria-label="Plan Type" value={scenarioForm.plan_type} onChange={(event) => setScenarioForm((previous) => ({ ...previous, plan_type: event.target.value }))} />
                   </div>
                   <div className="space-y-2">
                     <Label>Verification Status</Label>
-                    <Input value={scenarioForm.verification_status} onChange={(event) => setScenarioForm((previous) => ({ ...previous, verification_status: event.target.value }))} />
+                    <Input aria-label="Verification Status" value={scenarioForm.verification_status} onChange={(event) => setScenarioForm((previous) => ({ ...previous, verification_status: event.target.value }))} />
                   </div>
                 </div>
                 <div className="mt-4 space-y-2">
                   <Label>Problem Statement</Label>
-                  <Textarea value={scenarioForm.problem_statement} onChange={(event) => setScenarioForm((previous) => ({ ...previous, problem_statement: event.target.value }))} rows={4} />
+                  <Textarea aria-label="Problem Statement" value={scenarioForm.problem_statement} onChange={(event) => setScenarioForm((previous) => ({ ...previous, problem_statement: event.target.value }))} rows={4} />
                 </div>
               </div>
 
@@ -4044,25 +4050,25 @@ export default function TrainerSimFloorPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label>Opening Prompt</Label>
-                    <Textarea value={scenarioForm.opening_prompt} onChange={(event) => setScenarioForm((previous) => ({ ...previous, opening_prompt: event.target.value }))} rows={3} />
+                    <Textarea aria-label="Opening Prompt" value={scenarioForm.opening_prompt} onChange={(event) => setScenarioForm((previous) => ({ ...previous, opening_prompt: event.target.value }))} rows={3} />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Global KPI Keywords</Label>
-                      <Textarea value={scenarioForm.expected_keywords} onChange={(event) => setScenarioForm((previous) => ({ ...previous, expected_keywords: event.target.value }))} rows={3} />
+                      <Textarea aria-label="Global KPI Keywords" value={scenarioForm.expected_keywords} onChange={(event) => setScenarioForm((previous) => ({ ...previous, expected_keywords: event.target.value }))} rows={3} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                       <div className="space-y-2">
                         <Label>Estimated Duration</Label>
-                        <Input type="number" value={scenarioForm.estimated_duration} onChange={(event) => setScenarioForm((previous) => ({ ...previous, estimated_duration: event.target.value }))} />
+                        <Input aria-label="Estimated Duration" type="number" value={scenarioForm.estimated_duration} onChange={(event) => setScenarioForm((previous) => ({ ...previous, estimated_duration: event.target.value }))} />
                       </div>
                       <div className="space-y-2">
                         <Label>Passing Score</Label>
-                        <Input type="number" min="0" max="100" value={scenarioForm.passing_score} onChange={(event) => setScenarioForm((previous) => ({ ...previous, passing_score: event.target.value }))} />
+                        <Input aria-label="Passing Score" type="number" min="0" max="100" value={scenarioForm.passing_score} onChange={(event) => setScenarioForm((previous) => ({ ...previous, passing_score: event.target.value }))} />
                       </div>
                       <div className="space-y-2">
                         <Label>Max Attempts</Label>
-                        <Input type="number" min="1" step="1" value={scenarioForm.max_attempts} onChange={(event) => setScenarioForm((previous) => ({ ...previous, max_attempts: event.target.value }))} />
+                        <Input aria-label="Max Attempts" type="number" min="1" step="1" value={scenarioForm.max_attempts} onChange={(event) => setScenarioForm((previous) => ({ ...previous, max_attempts: event.target.value }))} />
                       </div>
                     </div>
                   </div>
@@ -4073,7 +4079,7 @@ export default function TrainerSimFloorPage() {
                   </div>
                   <div className="space-y-2">
                     <Label>Target KPIs JSON</Label>
-                    <Textarea
+                    <Textarea aria-label="Target KPIs JSON"
                       value={scenarioForm.target_kpis_json}
                       readOnly
                       rows={7}
@@ -4120,7 +4126,7 @@ export default function TrainerSimFloorPage() {
                               ? 'Replace Scenario Ringer'
                               : 'Upload Scenario Ringer'}
                         </Button>
-                        <Input
+                        <Input aria-label="Ringer audio URL"
                           value={scenarioForm.ringer_audio_url}
                           onChange={(event) => setScenarioForm((previous) => ({ ...previous, ringer_audio_url: event.target.value }))}
                           placeholder="Paste a scenario-specific ringer audio URL"
@@ -4160,7 +4166,7 @@ export default function TrainerSimFloorPage() {
                             ) : null}
                           </div>
                         ) : (
-                          <div className="text-xs text-slate-500">No ringer audio is currently attached. Upload a Supabase ringer before saving.</div>
+                          <div className="text-xs text-slate-500">No ringer audio is currently attached. Upload a ringer before saving.</div>
                         )}
                       </div>
                     </div>
@@ -4197,7 +4203,7 @@ export default function TrainerSimFloorPage() {
                               ? 'Replace Scenario Hold'
                               : 'Upload Scenario Hold'}
                         </Button>
-                        <Input
+                        <Input aria-label="Hold audio URL"
                           value={scenarioForm.hold_audio_url}
                           onChange={(event) => setScenarioForm((previous) => ({ ...previous, hold_audio_url: event.target.value }))}
                           placeholder="Paste a scenario-specific hold audio URL"
@@ -4307,7 +4313,7 @@ export default function TrainerSimFloorPage() {
                         <div className="space-y-2">
                           <Label>Actor</Label>
                           <Select value={normalizeScenarioRowActor(row.actor_name)} onValueChange={(value) => updateScenarioRow(index, 'actor_name', value)}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Actor">
                               <SelectValue placeholder="Select actor" />
                             </SelectTrigger>
                             <SelectContent>
@@ -4318,7 +4324,7 @@ export default function TrainerSimFloorPage() {
                         </div>
                         <div className="space-y-2">
                           <Label>Scenario Group</Label>
-                          <Input
+                          <Input aria-label="Scenario Group"
                             list="call-simulation-scenario-groups"
                             value={row.scenario}
                             onChange={(event) => updateScenarioRow(index, 'scenario', event.target.value)}
@@ -4327,7 +4333,7 @@ export default function TrainerSimFloorPage() {
                         </div>
                         <div className="space-y-2">
                           <Label>Score</Label>
-                          <Input
+                          <Input aria-label="Score"
                             type="number"
                             min="0"
                             value={row.score}
@@ -4339,7 +4345,7 @@ export default function TrainerSimFloorPage() {
 
                       <div className="space-y-2">
                         <Label>Script</Label>
-                        <Textarea
+                        <Textarea aria-label="Script"
                           value={row.script}
                           onChange={(event) => updateScenarioRow(index, 'script', event.target.value)}
                           rows={4}
@@ -4392,7 +4398,7 @@ export default function TrainerSimFloorPage() {
                         </div>
                         <div className="mt-3 space-y-2">
                           <Label>Saved Audio URL</Label>
-                          <Input
+                          <Input aria-label="Saved Audio URL"
                             value={formatGeneratedAudioValue(row.audio_url)}
                             onChange={(event) => updateScenarioRow(index, 'audio_url', event.target.value)}
                             placeholder="Stored audio URL for trainee playback"
@@ -4498,15 +4504,15 @@ export default function TrainerSimFloorPage() {
                   <div className="mt-4 space-y-4">
                     <div className="space-y-2">
                       <Label>Forbidden Words</Label>
-                      <Textarea value={kpiForm.forbidden_words.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, forbidden_words: splitKeywords(event.target.value) }))} rows={4} />
+                      <Textarea aria-label="Forbidden Words" value={kpiForm.forbidden_words.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, forbidden_words: splitKeywords(event.target.value) }))} rows={4} />
                     </div>
                     <div className="space-y-2">
                       <Label>Empathy Keywords</Label>
-                      <Textarea value={kpiForm.empathy_keywords.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, empathy_keywords: splitKeywords(event.target.value) }))} rows={4} />
+                      <Textarea aria-label="Empathy Keywords" value={kpiForm.empathy_keywords.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, empathy_keywords: splitKeywords(event.target.value) }))} rows={4} />
                     </div>
                     <div className="space-y-2">
                       <Label>Probing Keywords</Label>
-                      <Textarea value={kpiForm.probing_keywords.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, probing_keywords: splitKeywords(event.target.value) }))} rows={4} />
+                      <Textarea aria-label="Probing Keywords" value={kpiForm.probing_keywords.join(', ')} onChange={(event) => setKpiForm((previous) => ({ ...previous, probing_keywords: splitKeywords(event.target.value) }))} rows={4} />
                     </div>
                   </div>
                 </div>
@@ -4533,7 +4539,7 @@ export default function TrainerSimFloorPage() {
                     ].map(([field, label]) => (
                       <div key={field} className="space-y-2">
                         <Label>{label}</Label>
-                        <Input type="number" value={String((kpiForm as any)[field] ?? '')} onChange={(event) => setKpiForm((previous) => ({ ...previous, [field]: Number(event.target.value) }))} />
+                        <Input aria-label={label} type="number" value={String((kpiForm as any)[field] ?? '')} onChange={(event) => setKpiForm((previous) => ({ ...previous, [field]: Number(event.target.value) }))} />
                       </div>
                     ))}
                   </div>
@@ -4574,11 +4580,11 @@ export default function TrainerSimFloorPage() {
             </div>
             <div className="space-y-2">
               <Label>Scenario Title Override</Label>
-              <Input value={bulkTitle} onChange={(event) => setBulkTitle(event.target.value)} placeholder="Optional. Leave blank to use the file name title segment." />
+              <Input aria-label="Scenario Title Override" value={bulkTitle} onChange={(event) => setBulkTitle(event.target.value)} placeholder="Optional. Leave blank to use the file name title segment." />
             </div>
             <div className="space-y-2">
               <Label>Upload File</Label>
-              <Input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.txt,.docx" onChange={handleBulkFileSelected} />
+              <Input aria-label="Upload File" ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls,.txt,.docx" onChange={handleBulkFileSelected} />
               <p className="text-xs text-slate-500">
                 For TXT and DOCX, the platform parses `Title_Topic_Description` into the module title, topic,
                 and description before syncing the record to Supabase.
@@ -4607,7 +4613,7 @@ export default function TrainerSimFloorPage() {
             <div className="space-y-2">
               <Label>Call Scenario</Label>
               <Select value={assignScenarioId} onValueChange={setAssignScenarioId}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Call Scenario">
                   <SelectValue placeholder="Choose a module" />
                 </SelectTrigger>
                 <SelectContent>
@@ -4620,7 +4626,7 @@ export default function TrainerSimFloorPage() {
             <div className="space-y-2">
               <Label>Batch</Label>
               <Select value={assignBatchId} onValueChange={setAssignBatchId}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Batch">
                   <SelectValue placeholder="Choose a batch" />
                 </SelectTrigger>
                 <SelectContent>
@@ -4634,7 +4640,7 @@ export default function TrainerSimFloorPage() {
             </div>
             <div className="space-y-2">
               <Label>Attempt Limit Per Trainee</Label>
-              <Input
+              <Input aria-label="Attempt Limit Per Trainee"
                 type="number"
                 min={1}
                 step={1}
@@ -5181,7 +5187,7 @@ export default function TrainerSimFloorPage() {
                     Add Coaching Note
                   </Button>
                 </div>
-                <Textarea value={coachingNotes} onChange={(event) => setCoachingNotes(event.target.value)} rows={6} />
+                <Textarea aria-label="Coaching notes" value={coachingNotes} onChange={(event) => setCoachingNotes(event.target.value)} rows={6} />
               </div>
             </div>
           ) : null}

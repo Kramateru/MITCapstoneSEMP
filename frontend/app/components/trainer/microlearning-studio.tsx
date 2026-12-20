@@ -3,6 +3,7 @@
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 
 const Loader2 = (props: any) => <LazyIcon name="Loader2" {...props} />;
 const Bold = (props: any) => <LazyIcon name="Bold" {...props} />;
@@ -375,6 +376,7 @@ export default function TrainerMicrolearningStudio() {
   const [batches, setBatches] = useState<TrainerBatchSummary[]>([]);
   const [report, setReport] = useState<TrainerReportOverview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -552,8 +554,9 @@ export default function TrainerMicrolearningStudio() {
       setAssignmentBatchId((current) =>
         nextBatches.some((batch: TrainerBatchSummary) => batch.id === current) ? current : '',
       );
+      setLoadError(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to load microlearning data.');
+      setLoadError(error instanceof Error ? error.message : 'Unable to load microlearning data.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1420,6 +1423,8 @@ export default function TrainerMicrolearningStudio() {
         </div>
       </div>
 
+      {loadError ? <LoadErrorPanel message={loadError} onRetry={() => void loadData()} /> : null}
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Categories</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold">{report?.summary.topic_category_count ?? categories.length}</div></CardContent></Card>
         <Card><CardHeader className="pb-2"><CardTitle className="text-sm">Modules</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold">{report?.summary.module_count ?? modules.length}</div><p className="mt-1 text-xs text-muted-foreground">{assignableModuleCount} ready to assign</p></CardContent></Card>
@@ -1554,8 +1559,7 @@ export default function TrainerMicrolearningStudio() {
               <CardTitle>Assign Topic to Batch / Wave</CardTitle>
               <CardDescription>
                 Select one trainer batch or wave, then choose the saved microlearning topics you want to deliver.
-                Every selected topic is saved as a trainee assignment row in the active Supabase-backed database,
-                appears in trainee Microlearning, and can later unlock results plus certificates after completion.
+                Each topic appears in the trainees' Microlearning and counts toward results and certificates once completed.
               </CardDescription>
             </div>
             <Badge variant="outline">{assignmentRowEstimate} trainee row(s) ready</Badge>
@@ -1568,7 +1572,7 @@ export default function TrainerMicrolearningStudio() {
                   value={assignmentBatchId || NONE_VALUE}
                   onValueChange={(value) => setAssignmentBatchId(value === NONE_VALUE ? '' : value)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Trainer Batch / Wave">
                     <SelectValue placeholder="Select one trainer batch or wave" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1585,7 +1589,7 @@ export default function TrainerMicrolearningStudio() {
 
               <div className="space-y-2">
                 <Label>Due Date</Label>
-                <Input
+                <Input aria-label="Due Date"
                   type="date"
                   value={assignmentDueDate}
                   onChange={(event) => setAssignmentDueDate(event.target.value)}
@@ -1645,7 +1649,7 @@ export default function TrainerMicrolearningStudio() {
                             : 'cursor-not-allowed border-dashed bg-slate-50 opacity-75'
                       }`}
                     >
-                      <input
+                      <input aria-label="Select module"
                         type="checkbox"
                         className="mt-1 size-4"
                         checked={isSelected}
@@ -1768,8 +1772,8 @@ export default function TrainerMicrolearningStudio() {
             <DialogDescription>Trainers can add, modify, and delete microlearning categories.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <div><Label>Name</Label><Input value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} /></div>
-            <div><Label>Description</Label><Textarea rows={4} value={categoryForm.description} onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))} /></div>
+            <div><Label>Name</Label><Input aria-label="Name" value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} /></div>
+            <div><Label>Description</Label><Textarea aria-label="Description" rows={4} value={categoryForm.description} onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))} /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCategoryDialog(false)}>Cancel</Button>
@@ -1783,7 +1787,7 @@ export default function TrainerMicrolearningStudio() {
           <DialogHeader className="shrink-0 border-b px-5 py-5 pr-12 sm:px-7">
             <DialogTitle className="text-2xl sm:text-[1.65rem]">{editingModule ? 'Edit Module' : 'Create Module'}</DialogTitle>
             <DialogDescription className="max-w-4xl text-sm leading-6 sm:text-base">
-              Modules created here are saved through the backend into the active database, including Supabase-backed setups.
+              Saved modules can be assigned to batches right away.
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -1854,7 +1858,7 @@ export default function TrainerMicrolearningStudio() {
                             }))
                           }
                         >
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label="Module type"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="video">Video</SelectItem>
                             <SelectItem value="quiz">Quiz</SelectItem>
@@ -1873,7 +1877,7 @@ export default function TrainerMicrolearningStudio() {
                           <div className="space-y-2">
                             <Label>Difficulty</Label>
                             <Select value={moduleForm.difficulty} onValueChange={(value) => setModuleForm((current) => ({ ...current, difficulty: value as ModuleFormState['difficulty'] }))}>
-                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectTrigger aria-label="Difficulty"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="basic">Basic</SelectItem>
                                 <SelectItem value="intermediate">Intermediate</SelectItem>
@@ -1905,7 +1909,7 @@ export default function TrainerMicrolearningStudio() {
                           <div className="space-y-2">
                             <Label>Topic Category</Label>
                             <Select value={moduleForm.topic_category_id || NONE_VALUE} onValueChange={(value) => setModuleForm((current) => ({ ...current, topic_category_id: value === NONE_VALUE ? '' : value }))}>
-                              <SelectTrigger><SelectValue placeholder="Optional topic" /></SelectTrigger>
+                              <SelectTrigger aria-label="Topic Category"><SelectValue placeholder="Optional topic" /></SelectTrigger>
                               <SelectContent>
                                 <SelectItem value={NONE_VALUE}>None</SelectItem>
                                 {categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}
@@ -2044,9 +2048,9 @@ export default function TrainerMicrolearningStudio() {
                           ? 'Upload a lesson audio file or process a direct audio link. The system will automatically:'
                           : 'Upload MP3, WAV, M4A, or OGG lesson audio. The system will automatically:'}
                         <ul className="mt-2 list-inside list-disc space-y-1">
-                          <li>Upload the file to the Supabase `microlearning-audio` bucket</li>
-                          <li>Send the audio to Gemini for speech-to-text captions and a concise summary</li>
-                          <li>Store the transcript, caption data, summary, and file metadata in `audio_content` plus the module record</li>
+                          <li>Store the audio file</li>
+                          <li>Create captions and a short summary from the speech</li>
+                          <li>Save the transcript, captions and summary with the module</li>
                         </ul>
                       </div>
                     </div>
@@ -2246,7 +2250,7 @@ export default function TrainerMicrolearningStudio() {
                               setModuleForm(current => ({ ...current, video_questions: newQuestions }));
                             }}
                           >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label="Question Type"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="open_ended">Open-Ended</SelectItem>
                               <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
@@ -2256,7 +2260,7 @@ export default function TrainerMicrolearningStudio() {
                       </div>
                       <div className="mt-4">
                         <Label>Question</Label>
-                        <Textarea
+                        <Textarea aria-label="Question"
                           value={question.question}
                           onChange={(e) => {
                             const newQuestions = [...moduleForm.video_questions];
@@ -2270,7 +2274,7 @@ export default function TrainerMicrolearningStudio() {
                         <div className="mt-4 grid gap-4 md:grid-cols-2">
                           <div>
                             <Label>Trainer Sample Answer</Label>
-                            <Textarea
+                            <Textarea aria-label="Trainer Sample Answer"
                               rows={4}
                               value={question.sample_answer || ''}
                               onChange={(e) => {
@@ -2283,7 +2287,7 @@ export default function TrainerMicrolearningStudio() {
                           </div>
                           <div>
                             <Label>Key Phrases (optional)</Label>
-                            <Textarea
+                            <Textarea aria-label="Key Phrases (optional)"
                               rows={4}
                               value={question.required_keywords || ''}
                               onChange={(e) => {
@@ -2304,7 +2308,7 @@ export default function TrainerMicrolearningStudio() {
                           <Label>Options</Label>
                           {question.options?.map((option, optIndex) => (
                             <div key={optIndex} className="flex gap-2">
-                              <Input
+                              <Input aria-label="Options"
                                 value={option}
                                 onChange={(e) => {
                                   const newQuestions = [...moduleForm.video_questions];
@@ -2362,7 +2366,7 @@ export default function TrainerMicrolearningStudio() {
                                 setModuleForm(current => ({ ...current, video_questions: newQuestions }));
                               }}
                             >
-                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectTrigger aria-label="Correct answer"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {selectableOptions.length ? (
                                   selectableOptions.map((option) => (
@@ -2459,7 +2463,7 @@ export default function TrainerMicrolearningStudio() {
                     <div key={index} className="rounded-lg border p-4">
                       <div className="mb-4">
                         <Label>Question {index + 1}</Label>
-                        <Textarea
+                        <Textarea aria-label={`Question ${index + 1}`}
                           value={question.question}
                           onChange={(e) => {
                             const newQuestions = [...moduleForm.quiz_questions];
@@ -2473,7 +2477,7 @@ export default function TrainerMicrolearningStudio() {
                         <Label>Options</Label>
                         {question.options.map((option, optIndex) => (
                           <div key={optIndex} className="flex gap-2">
-                            <Input
+                            <Input aria-label="Options"
                               value={option}
                               onChange={(e) => {
                                 const newQuestions = [...moduleForm.quiz_questions];
@@ -2591,7 +2595,7 @@ export default function TrainerMicrolearningStudio() {
                       <div className="grid gap-4 md:grid-cols-2">
                         <div>
                           <Label>Front Side</Label>
-                          <Textarea
+                          <Textarea aria-label="Front Side"
                             value={card.front}
                             onChange={(e) => {
                               const newCards = [...moduleForm.flashcards];
@@ -2603,7 +2607,7 @@ export default function TrainerMicrolearningStudio() {
                         </div>
                         <div>
                           <Label>Back Side</Label>
-                          <Textarea
+                          <Textarea aria-label="Back Side"
                             value={card.back}
                             onChange={(e) => {
                               const newCards = [...moduleForm.flashcards];
@@ -2672,7 +2676,7 @@ export default function TrainerMicrolearningStudio() {
                               setModuleForm(current => ({ ...current, infographic_questions: newQuestions }));
                             }}
                           >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label="Question Type"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="open_ended">Open-Ended</SelectItem>
                               <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
@@ -2682,7 +2686,7 @@ export default function TrainerMicrolearningStudio() {
                       </div>
                       <div className="mb-4">
                         <Label>Question {index + 1}</Label>
-                        <Textarea
+                        <Textarea aria-label={`Question ${index + 1}`}
                           value={question.question}
                           onChange={(e) => {
                             const newQuestions = [...moduleForm.infographic_questions];
@@ -2696,7 +2700,7 @@ export default function TrainerMicrolearningStudio() {
                         <div className="grid gap-4 md:grid-cols-2">
                           <div>
                             <Label>Trainer Sample Answer</Label>
-                            <Textarea
+                            <Textarea aria-label="Trainer Sample Answer"
                               rows={4}
                               value={question.sample_answer || ''}
                               onChange={(e) => {
@@ -2709,7 +2713,7 @@ export default function TrainerMicrolearningStudio() {
                           </div>
                           <div>
                             <Label>Key Phrases (optional)</Label>
-                            <Textarea
+                            <Textarea aria-label="Key Phrases (optional)"
                               rows={4}
                               value={question.required_keywords || ''}
                               onChange={(e) => {
@@ -2729,7 +2733,7 @@ export default function TrainerMicrolearningStudio() {
                           <Label>Options</Label>
                           {(question.options || []).map((option, optIndex) => (
                             <div key={optIndex} className="flex gap-2">
-                              <Input
+                              <Input aria-label="Options"
                                 value={option}
                                 onChange={(e) => {
                                   const newQuestions = [...moduleForm.infographic_questions];
@@ -2813,7 +2817,7 @@ export default function TrainerMicrolearningStudio() {
                 
                 <div>
                   <Label>{moduleForm.module_type === 'audio' ? 'Transcript / Caption Text' : 'Case Study Scenario'}</Label>
-                  <Textarea
+                  <Textarea aria-label={moduleForm.module_type === 'audio' ? 'Transcript / Caption Text' : 'Case Study Scenario'}
                     rows={6}
                     value={moduleForm.case_study_content}
                     onChange={(e) => setModuleForm(current => ({ ...current, case_study_content: e.target.value }))}
@@ -2839,7 +2843,7 @@ export default function TrainerMicrolearningStudio() {
                               setModuleForm(current => ({ ...current, case_study_questions: newQuestions }));
                             }}
                           >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label="Question Type"><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="open_ended">Open-Ended</SelectItem>
                               <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
@@ -2849,7 +2853,7 @@ export default function TrainerMicrolearningStudio() {
                       </div>
                       <div className="mt-4">
                         <Label>Question</Label>
-                        <Textarea
+                        <Textarea aria-label="Question"
                           value={question.question}
                           onChange={(e) => {
                             const newQuestions = [...moduleForm.case_study_questions];
@@ -2863,7 +2867,7 @@ export default function TrainerMicrolearningStudio() {
                         <div className="mt-4 grid gap-4 md:grid-cols-2">
                           <div>
                             <Label>Trainer Sample Answer</Label>
-                            <Textarea
+                            <Textarea aria-label="Trainer Sample Answer"
                               rows={4}
                               value={question.sample_answer || ''}
                               onChange={(e) => {
@@ -2876,7 +2880,7 @@ export default function TrainerMicrolearningStudio() {
                           </div>
                           <div>
                             <Label>Key Phrases (optional)</Label>
-                            <Textarea
+                            <Textarea aria-label="Key Phrases (optional)"
                               rows={4}
                               value={question.required_keywords || ''}
                               onChange={(e) => {
@@ -2897,7 +2901,7 @@ export default function TrainerMicrolearningStudio() {
                           <Label>Options</Label>
                           {question.options?.map((option, optIndex) => (
                             <div key={optIndex} className="flex gap-2">
-                              <Input
+                              <Input aria-label="Options"
                                 value={option}
                                 onChange={(e) => {
                                   const newQuestions = [...moduleForm.case_study_questions];
@@ -2955,7 +2959,7 @@ export default function TrainerMicrolearningStudio() {
                                 setModuleForm(current => ({ ...current, case_study_questions: newQuestions }));
                               }}
                             >
-                              <SelectTrigger><SelectValue /></SelectTrigger>
+                              <SelectTrigger aria-label="Correct answer"><SelectValue /></SelectTrigger>
                               <SelectContent>
                                 {selectableOptions.length ? (
                                   selectableOptions.map((option) => (
