@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timedelta
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import func, or_, text
@@ -1278,8 +1278,8 @@ async def list_users(
     role: Optional[UserRole] = None,
     search: Optional[str] = None,
     is_active: Optional[bool] = None,
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
     sort_by: str = "created_at",
     sort_order: str = "desc",
 ):
@@ -1305,9 +1305,9 @@ async def list_users(
     total = query.count()
     sort_column = ADMIN_USER_SORT_COLUMNS.get(sort_by, User.created_at)
     if sort_order.lower() == "asc":
-        query = query.order_by(sort_column.asc().nullslast(), User.full_name.asc())
+        query = query.order_by(sort_column.asc().nullslast(), User.full_name.asc(), User.id)
     else:
-        query = query.order_by(sort_column.desc().nullslast(), User.full_name.asc())
+        query = query.order_by(sort_column.desc().nullslast(), User.full_name.asc(), User.id)
 
     users = query.offset(safe_skip).limit(safe_limit).all()
 

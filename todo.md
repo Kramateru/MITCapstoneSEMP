@@ -107,5 +107,6 @@ Tracks the work in `improvements.md`. Check items off as they land.
 ## 11. Validation
 
 - [x] One repeatable check script: `check.cmd` (pytest, lint, tsc, build; `quick` skips build)
-- [ ] Pagination/caching tests: correctness, invalidation, auth boundaries, expiry
+- [x] Pagination tests (`backend/tests/test_pagination.py`): every paged route bounds `skip`/`limit` (was unbounded on trainer/trainee routes: `skip=-1` gave a Postgres 500); tied rows paged once each; owner-only rows; non-admin 403. All 13 paged queries now end their sort on `id` (4 had no `order_by` at all, so Postgres could repeat or skip rows between pages)
+- Caching tests: nothing to test, no cache was added (section 8)
 - [x] Speech fallback and endpoint-compatibility tests for extractions (speech fallback tests; router registration + route-shadowing tests)

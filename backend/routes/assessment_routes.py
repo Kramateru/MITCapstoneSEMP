@@ -93,7 +93,7 @@ async def list_practice_sessions(
     if scenario_id:
         query = query.filter(PracticeSession.scenario_id == scenario_id)
     
-    sessions = query.order_by(PracticeSession.created_at.desc()).offset(skip).limit(limit).all()
+    sessions = query.order_by(PracticeSession.created_at.desc(), PracticeSession.id).offset(skip).limit(limit).all()
     return [PracticeSessionResponse.from_orm(s) for s in sessions]
 
 

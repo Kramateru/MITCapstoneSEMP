@@ -663,7 +663,7 @@ async def list_users(
     if role:
         query = query.filter(User.role == role)
     
-    users = query.offset(skip).limit(limit).all()
+    users = query.order_by(User.created_at.desc(), User.id).offset(skip).limit(limit).all()
     return [UserResponse.from_orm(u) for u in users]
 
 
