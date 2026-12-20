@@ -101,14 +101,12 @@ Use `supabase/storage_bucket_alignment.sql` in the Supabase SQL editor to align 
 
 Use two terminal windows from the project root to start the current checked-in backend and frontend in production mode.
 
-See `run-backend.md` and `run-frontend.md` for a more detailed startup guide and the latest runtime behavior notes.
-
 ### Current / Production mode (recommended)
 
 Open a PowerShell terminal at the project root:
 
 ```powershell
-cd "C:\Users\Mark Ureta\Documents\MIT CAPSTONE\SYSTEM\SYSTEM - Speech Enabled BPO Platform"
+cd "<path-to-repo>"
 ```
 
 Start the backend:
@@ -123,7 +121,7 @@ Open a second PowerShell terminal and start the frontend:
 .\run-frontend.cmd
 ```
 
-These launcher scripts refresh dependencies, load the latest environment values, rebuild the current code, and start the backend/frontend in the same way the live production workflow is expected to run.
+These launcher scripts load the environment, rebuild the current code, and start the backend/frontend in the same way the live production workflow is expected to run.
 
 ### Manual startup commands
 
@@ -151,51 +149,65 @@ npm run dev
 
 ## What The Launchers Do
 
-- The launchers reload the latest repo and feature env values from `.env` / `.env.local` by default.
-- Set `ENV_FILE_OVERRIDE=0` if you intentionally want existing shell env vars to win instead.
-- The backend launcher forces `USE_LOCAL_SQLITE=0`, refreshes Python dependencies, compiles the backend, and starts the current FastAPI code in production mode.
-- The backend validates the Supabase database and auth configuration before serving traffic and syncs local platform users into Supabase `auth.users` on every startup.
-- The frontend launcher refreshes Node dependencies, builds the latest checked-in Next.js app, and starts the production server on the configured port.
+Env files load in this order; with the default `ENV_FILE_OVERRIDE=1`, later files win over earlier files and over shell variables. Set `ENV_FILE_OVERRIDE=0` to let existing shell variables win.
 
-## Default Accounts
+| Launcher | Load order |
+| --- | --- |
+| `run-backend.cmd` | `backend/.env`, `backend/.env.local`, `.env`, `.env.local` |
+| `run-frontend.cmd` | the four above, then `frontend/.env`, `frontend/.env.local` |
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | `admin@stpetervelle.edu.ph` | `SPVAdmin2026` |
-| Trainer | `trainer@stpetervelle.edu.ph` | `SPVTrainer2026` |
-| Trainee | `mcureta@fatima.edu.ph` | `SPVTrainee2026` |
+Backend (`run-backend.cmd`):
 
-### Manual startup commands
+- Locked to Supabase/Postgres: it exits if `USE_LOCAL_SQLITE` is not `0`.
+- Requires `SUPABASE_URL` (or a `*_SUPABASE_URL` alias) and `SUPABASE_SERVICE_ROLE_KEY`. Both stay server-only.
+- Uses `backend/venv` or `venv` if present, otherwise `python` / `py -3` on `PATH`.
+- Installs `backend/requirements.txt` only when `BACKEND_REQUIREMENTS_INSTALL=1`.
+- Compiles the backend first (`BACKEND_PRESTART_COMPILE=0` skips it), then validates Supabase and syncs local users into `auth.users`.
 
-If you prefer to start them manually, use these commands:
+Frontend (`run-frontend.cmd`):
 
-Backend:
+- Requires `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or their aliases). These are public keys; never put the service-role key in a `frontend/` env file.
+- `NEXT_PUBLIC_*` values are inlined at build time. After changing one, rebuild (do not use `SKIP_FRONTEND_BUILD=1`).
+- Runs `npm install` against `package-lock.json` on every start. Set `FRONTEND_INSTALL_DEPS=0` to skip it when dependencies have not changed. For a clean install, run `npm ci` in `frontend/`.
+- Waits up to 60 s for `BACKEND_URL/health` (`WAIT_FOR_BACKEND=0` skips it), deletes `.next`, builds, then runs `next start`.
 
-```powershell
-$env:USE_LOCAL_SQLITE = "0"
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
-```
+Both launchers:
 
-Frontend:
+- **`RESTART_IF_RUNNING=1` (default) force-kills whatever process listens on the target port** (`8000` backend, `3000` frontend), even if it is not this app. Set `RESTART_IF_RUNNING=0` to fail instead.
+- Warn when the Supabase URL and keys belong to different projects. `STRICT_SUPABASE_PROJECT_CHECK=1` makes this an error.
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+### Windows startup checklist
 
-### Access URLs
+1. Python 3 and Node.js are on `PATH`; `backend/requirements.txt` is installed (or run once with `BACKEND_REQUIREMENTS_INSTALL=1`).
+2. Env files contain the Supabase URL, publishable key, and service-role key for the same project.
+3. Start `run-backend.cmd`, then confirm `http://127.0.0.1:8000/health` responds.
+4. Start `run-frontend.cmd`.
+5. Before committing, run `check.cmd` from the repo root: backend tests (pytest, installed from `backend/requirements-dev.txt` on first run), frontend lint, type check and production build. `check.cmd quick` skips the build. The build rewrites `frontend/.next`, so stop a running production frontend first.
+6. Paths with special characters (for example `!`) work with Turbopack, which both `npm run dev` and `npm run build` use. Do not switch back to `--webpack`.
+7. If `npm run dev` starts returning 500 with `Parsing CSS source code failed` and a garbled class name, stop the dev server, delete `frontend/.next/dev`, and start it again. This is a Tailwind/Turbopack dev-only bug ([tailwindcss#20368](https://github.com/tailwindlabs/tailwindcss/issues/20368)); production builds are not affected.
 
-- Frontend login: `http://localhost:3000/login`
-- Backend docs: `http://127.0.0.1:8000/docs`
+## Audit Trail and Logs
 
-## What The Launchers Do
+Two separate streams:
 
-- The launchers reload the latest repo and feature env values from `.env` / `.env.local` by default.
-- Set `ENV_FILE_OVERRIDE=0` if you intentionally want existing shell env vars to win instead.
-- The backend launcher forces `USE_LOCAL_SQLITE=0`, refreshes Python dependencies, compiles the backend, and starts the current FastAPI code in production mode.
-- The backend validates the Supabase database and auth configuration before serving traffic and syncs local platform users into Supabase `auth.users` on every startup.
-- The frontend launcher refreshes Node dependencies, builds the latest checked-in Next.js app, and starts the production server on the configured port.
+- **Audit trail**: the `audit_logs` table, shown at Admin > Audit Trail. It records who did what, to which record, when, the outcome, and Before/After values. Every changing `/api` request is written (including denied 401/403 ones), plus detailed admin actions (`log_admin_action`) and audit exports (`audit_export`). Values whose key looks secret (`password`, `token`, `secret`, `api_key`, ...) are stored as `[REDACTED]`.
+- **Diagnostic logs**: backend stdout, format `LEVEL:logger:[request_id] message`. Use them for errors and debugging, not for audit questions.
+
+Every API response carries an `X-Request-ID` header. The same ID is on the audit rows and the log lines from that request, so you can go from one to the other.
+
+Access and tamper protection:
+
+- All `/api/audit/*` routes require an admin. The API has no update or delete route for audit rows.
+- The backend's database role can still change `audit_logs` directly. Anyone with Supabase SQL access can too, so limit who has it.
+
+Retention and export procedure (manual, no automatic purge):
+
+1. At the end of each term, open Admin > Audit Trail, set the date range, and click Export. Store the CSV with the school records.
+2. Only after the export is stored, remove old rows in the Supabase SQL editor, for example:
+   ```sql
+   delete from audit_logs where "timestamp" < now() - interval '1 year';
+   ```
+3. Pick the retention period with the school before purging. The one year above is only an example.
 
 ## Default Accounts
 

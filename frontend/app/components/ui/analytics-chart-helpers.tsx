@@ -19,21 +19,21 @@ export const SCORE_DISTRIBUTION_COLORS = ['#dbeafe', '#bfdbfe', '#93c5fd', '#60a
 export const ANALYTICS_TOOLTIP_PROPS = {
   contentStyle: {
     borderRadius: '16px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
+    border: '1px solid var(--border)',
+    backgroundColor: 'var(--popover)',
     boxShadow: '0 18px 42px -28px rgba(15, 23, 42, 0.45)',
   },
   cursor: {
     fill: 'rgba(148, 163, 184, 0.12)',
   },
   itemStyle: {
-    color: '#334155',
+    color: 'var(--popover-foreground)',
     fontSize: '12px',
     paddingTop: '2px',
     paddingBottom: '2px',
   },
   labelStyle: {
-    color: '#0f172a',
+    color: 'var(--popover-foreground)',
     fontWeight: 700,
     marginBottom: '4px',
   },

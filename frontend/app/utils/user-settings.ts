@@ -313,7 +313,11 @@ async function readJsonPayload<T>(response: Response): Promise<T | null> {
   return (await response.json().catch(() => null)) as T | null;
 }
 
+// Bumped on every local save so slower, older responses never overwrite newer choices.
+let localSettingsVersion = 0;
+
 export async function fetchUserSettingsBundle(): Promise<LoadedUserSettings> {
+  const startVersion = localSettingsVersion;
   const headers = createAuthHeaders();
   const token = typeof window !== 'undefined' ? window.sessionStorage.getItem('token') : null;
 
@@ -330,6 +334,13 @@ export async function fetchUserSettingsBundle(): Promise<LoadedUserSettings> {
     systemSettings = {
       ...FALLBACK_SYSTEM_SETTINGS,
       ...(systemPayload || {}),
+    };
+  }
+
+  if (startVersion !== localSettingsVersion) {
+    return {
+      systemSettings,
+      userSettings: readCachedUserSettings() ?? buildDefaultUserSettings(systemSettings),
     };
   }
 
@@ -386,6 +397,7 @@ export function deriveLayoutValue(settings: UserDashboardSettings) {
 }
 
 export async function saveUserSettings(settings: UserDashboardSettings) {
+  const saveVersion = ++localSettingsVersion;
   const headers = createAuthHeaders();
   const sidebarState = deriveSidebarState(settings);
   const layoutValue = deriveLayoutValue(settings);
@@ -447,9 +459,11 @@ export async function saveUserSettings(settings: UserDashboardSettings) {
     primaryColor: normalizeColor(settings.primaryColor),
   };
 
-  cacheUserSettings(normalizedSettings);
-  applyUserSettingsToDocument(normalizedSettings);
-  broadcastUserSettings(normalizedSettings);
+  if (saveVersion === localSettingsVersion) {
+    cacheUserSettings(normalizedSettings);
+    applyUserSettingsToDocument(normalizedSettings);
+    broadcastUserSettings(normalizedSettings);
+  }
 
   return normalizedSettings;
 }

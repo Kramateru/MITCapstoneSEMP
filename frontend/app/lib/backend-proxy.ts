@@ -215,9 +215,12 @@ export function buildResponseHeaders(response: Response) {
     headers.set(key, value)
   })
 
-  headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0')
-  headers.set('Pragma', 'no-cache')
-  headers.set('Expires', '0')
+  // Keep the backend's choice for content that never changes (e.g. uploaded microlearning assets).
+  if (!/\bimmutable\b/i.test(headers.get('Cache-Control') || '')) {
+    headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0')
+    headers.set('Pragma', 'no-cache')
+    headers.set('Expires', '0')
+  }
 
   const varyValues = new Set(
     (headers.get('Vary') || '')

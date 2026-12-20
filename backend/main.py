@@ -10,11 +10,15 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
+from backend.request_context import RequestIdLogFilter
+
 logging.basicConfig(
     level=logging.INFO,
-    format='%(levelname)s:%(name)s:%(message)s',
+    format='%(levelname)s:%(name)s:[%(request_id)s] %(message)s',
     stream=sys.stdout,
 )
+for _handler in logging.getLogger().handlers:
+    _handler.addFilter(RequestIdLogFilter())
 logger = logging.getLogger(__name__)
 
 def _local_tts_enabled() -> bool:
@@ -329,7 +333,12 @@ except Exception as exc:
     reading_assessment_routes = None
     logger.exception("Reading assessment routes are disabled because they failed to import: %s", exc)
 from backend.database import Base, engine, SessionLocal
-from backend.services.audit import should_audit_request, write_request_audit_log
+from backend.services.audit import (
+    current_request_id,
+    resolve_request_id,
+    should_audit_request,
+    write_request_audit_log,
+)
 from backend.services.sample_data_cleanup import cleanup_legacy_sample_dataset
 from backend.services.speech_pipeline import (
     SpeechPipelineController,
@@ -482,34 +491,42 @@ async def handle_database_operational_error(request: Request, exc: OperationalEr
 
 @app.middleware("http")
 async def audit_request_middleware(request: Request, call_next):
-    if not should_audit_request(request):
-        return await call_next(request)
-
-    content_type = (request.headers.get("content-type") or "").lower()
-    content_length = 0
+    request_id = resolve_request_id(request.headers.get("x-request-id"))
+    context_token = current_request_id.set(request_id)
     try:
-        content_length = int(request.headers.get("content-length") or 0)
-    except ValueError:
+        if not should_audit_request(request):
+            response = await call_next(request)
+            response.headers["X-Request-ID"] = request_id
+            return response
+
+        content_type = (request.headers.get("content-type") or "").lower()
         content_length = 0
+        try:
+            content_length = int(request.headers.get("content-length") or 0)
+        except ValueError:
+            content_length = 0
 
-    request_body: bytes | None = None
-    if "multipart/form-data" not in content_type and content_length <= 10000:
-        request_body = await request.body()
+        request_body: bytes | None = None
+        if "multipart/form-data" not in content_type and content_length <= 10000:
+            request_body = await request.body()
 
-    started_at = perf_counter()
-    http_status = 500
-    try:
-        response = await call_next(request)
-        http_status = response.status_code
-        return response
+        started_at = perf_counter()
+        http_status = 500
+        try:
+            response = await call_next(request)
+            http_status = response.status_code
+            response.headers["X-Request-ID"] = request_id
+            return response
+        finally:
+            duration_ms = (perf_counter() - started_at) * 1000
+            write_request_audit_log(
+                request=request,
+                http_status=http_status,
+                duration_ms=duration_ms,
+                request_body=request_body,
+            )
     finally:
-        duration_ms = (perf_counter() - started_at) * 1000
-        write_request_audit_log(
-            request=request,
-            http_status=http_status,
-            duration_ms=duration_ms,
-            request_body=request_body,
-        )
+        current_request_id.reset(context_token)
 
 
 def _summarize_startup_exception(exc: Exception) -> str:

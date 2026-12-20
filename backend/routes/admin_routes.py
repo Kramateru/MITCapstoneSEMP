@@ -5,6 +5,7 @@ Handles assessment categories, KPI configuration, and user management
 
 import csv
 import io
+import logging
 import os
 from datetime import datetime, timedelta
 from typing import Any, List, Optional
@@ -65,9 +66,11 @@ from ..services.lob_catalog import (
     sync_default_lob_catalog,
 )
 from ..services.supabase_auth_service import SupabaseUserSyncError, sync_user_to_supabase_auth
+from ..services.audit import create_audit_log
 from ..services.pdf_generator import PerformanceReportGenerator
 from ..supabase_client import get_supabase_client
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 DEFAULT_ADMIN_PASSWORD = ADMIN_PASSWORD
 DEFAULT_TRAINER_PASSWORD = TRAINER_PASSWORD
@@ -171,7 +174,7 @@ def log_admin_action(
     entity_id: str,
     changes: dict = None,
 ):
-    """Log admin action for audit trail"""
+    """Log admin action to SystemLog and to the Audit Trail (AuditLog)."""
     log = SystemLog(
         admin_id=admin_id,
         action=action,
@@ -180,6 +183,31 @@ def log_admin_action(
         changes=changes,
     )
     db.add(log)
+    try:
+        # {"field": {"from": a, "to": b}} becomes Before/After; any other shape is "after" only.
+        old_data: dict = {}
+        new_data: dict = {}
+        for key, value in (changes or {}).items():
+            if isinstance(value, dict) and set(value) == {"from", "to"}:
+                old_data[key] = value["from"]
+                new_data[key] = value["to"]
+            else:
+                new_data[key] = value
+        risky = action.startswith(("deleted", "deactivated")) or "role" in (changes or {})
+        create_audit_log(
+            db,
+            user=db.get(User, admin_id),
+            action_type=action,
+            module_name="Administration",
+            entity_type=entity_type,
+            entity_id=str(entity_id) if entity_id is not None else None,
+            description=f"{action.replace('_', ' ').capitalize()} ({entity_type})",
+            old_data=old_data,
+            new_data=new_data,
+            severity="warning" if risky else "info",
+        )
+    except Exception:
+        logger.exception("Unable to add audit-trail entry for admin action %s", action)
     db.commit()
 
 

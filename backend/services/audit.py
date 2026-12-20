@@ -16,9 +16,9 @@ import json
 from backend import auth_utils
 from backend.database import SessionLocal
 from backend.models import AuditLog, User
+from backend.request_context import current_request_id, resolve_request_id  # noqa: F401 (re-exported)
 
 logger = logging.getLogger(__name__)
-
 
 AUDIT_MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 AUDIT_VIEW_PATH_MARKERS = (
@@ -43,6 +43,13 @@ SENSITIVE_FIELDS = {
     "supabase_access_token",
     "supabase_refresh_token",
 }
+# Any key containing one of these is redacted, e.g. "temporary_password", "api_key", "Authorization".
+SENSITIVE_KEY_MARKERS = ("password", "token", "secret", "api_key", "apikey", "authorization", "credential", "private_key")
+
+
+def _is_sensitive_key(key: str) -> bool:
+    lowered = key.lower()
+    return lowered in SENSITIVE_FIELDS or any(marker in lowered for marker in SENSITIVE_KEY_MARKERS)
 
 
 def _enum_value(value: Any) -> Optional[str]:
@@ -60,7 +67,7 @@ def sanitize_for_audit(value: Any) -> Any:
         sanitized: dict[str, Any] = {}
         for key, item in value.items():
             key_text = str(key)
-            if key_text.lower() in SENSITIVE_FIELDS:
+            if _is_sensitive_key(key_text):
                 sanitized[key_text] = "[redacted]"
             else:
                 sanitized[key_text] = sanitize_for_audit(item)
@@ -164,6 +171,8 @@ def action_from_request(method: str, path: str) -> str:
         return "login_attempt"
     if "/auth/logout" in normalized_path:
         return "logout"
+    if normalized_path.startswith("/api/audit/export"):
+        return "audit_export"
     if method_upper == "POST":
         return "create"
     if method_upper in {"PUT", "PATCH"}:
@@ -216,6 +225,8 @@ def should_audit_request(request: Request) -> bool:
     path = request.url.path
     if not path.startswith("/api/"):
         return False
+    if path.startswith("/api/audit/export"):
+        return True  # exporting the audit trail is itself a sensitive action
     if path.startswith("/api/audit"):
         return False
     if path in {"/api/auth/login", "/api/auth/logout"}:
@@ -296,7 +307,7 @@ def create_audit_log(
         trainee_id=trainee_id,
         trainer_id=trainer_id,
         session_id=session_id,
-        request_id=request_id or (request.headers.get("x-request-id") if request else None) or str(uuid4()),
+        request_id=request_id or current_request_id.get() or str(uuid4()),
         endpoint=endpoint or (request.url.path if request else None),
         http_method=http_method or (request.method if request else None),
         http_status=http_status,

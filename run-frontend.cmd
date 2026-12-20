@@ -39,8 +39,10 @@ if not defined NEXT_PUBLIC_SUPABASE_ANON_KEY if defined NEXT_PUBLIC_SUPABASE_PUB
 if not defined NEXT_PUBLIC_BACKEND_URL set "NEXT_PUBLIC_BACKEND_URL=%BACKEND_URL%"
 if not defined NEXT_PUBLIC_BACKEND_WS_URL call :derive_ws_url "%NEXT_PUBLIC_BACKEND_URL%"
 if not defined FRONTEND_INSTALL_DEPS set "FRONTEND_INSTALL_DEPS=1"
-if not defined FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS set "FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS=1"
+if not defined FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS set "FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS=0"
 if not defined FRONTEND_NPM_INSTALL_ARGS set "FRONTEND_NPM_INSTALL_ARGS=--no-audit --no-fund"
+set "NPM_INSTALL_ARGS=%FRONTEND_NPM_INSTALL_ARGS%"
+if /I "%FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS%"=="1" set "NPM_INSTALL_ARGS=%NPM_INSTALL_ARGS% --legacy-peer-deps"
 
 if not defined NEXT_PUBLIC_SUPABASE_URL (
   echo NEXT_PUBLIC_SUPABASE_URL is not configured.
@@ -76,11 +78,6 @@ if not defined NPM_CMD set "NPM_CMD=npm"
 
 if /I "%FRONTEND_INSTALL_DEPS%"=="1" (
   echo Syncing frontend dependencies to the latest checked-in state...
-  if /I "%FRONTEND_INSTALL_DEPS_LEGACY_PEER_DEPS%"=="1" (
-    set "NPM_INSTALL_ARGS=%FRONTEND_NPM_INSTALL_ARGS% --legacy-peer-deps"
-  ) else (
-    set "NPM_INSTALL_ARGS=%FRONTEND_NPM_INSTALL_ARGS%"
-  )
   if /I "%NPM_CMD_IS_BATCH%"=="1" (
     call "%NPM_CMD%" install %NPM_INSTALL_ARGS%
   ) else (

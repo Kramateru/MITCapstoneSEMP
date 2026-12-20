@@ -69,7 +69,7 @@ export default function CertificatePreview({
   const logoSource = settings.logo_url || '/st-peter-seal.png';
 
   return (
-    <div className="space-y-5">
+    <div className="certificate-preview space-y-5">
       <Card className="overflow-hidden border-4 border-amber-200 bg-[linear-gradient(145deg,#fffbeb_0%,#fff7ed_52%,#eff6ff_100%)] shadow-[0_24px_70px_rgba(148,163,184,0.18)]">
         <CardContent className="p-5 md:p-5">
           <div className="space-y-6">

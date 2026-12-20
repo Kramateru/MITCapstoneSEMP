@@ -1597,7 +1597,8 @@ async def stream_uploaded_microlearning_asset(
         media_type=asset.content_type or "application/octet-stream",
         headers={
             "Accept-Ranges": "bytes",
-            "Cache-Control": "no-store",
+            # Asset rows are insert-only, so an id always maps to the same bytes.
+            "Cache-Control": "private, max-age=31536000, immutable",
             "Content-Length": str(int(asset.byte_size or len(asset.file_bytes or b""))),
             "Content-Disposition": f'inline; filename="{_sanitize_asset_name(asset.filename)}"',
         },

@@ -1,7 +1,6 @@
 'use client';
 
 import ProfileManagementDialog from '@/app/components/shared/profile-management-dialog';
-import { Badge } from '@/app/components/ui/badge';
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { Toaster } from '@/app/components/ui/sonner';
 import { useAuth } from '@/app/context/AuthContext';
@@ -10,15 +9,19 @@ import { getRoleHomePath, navigateToPath } from '@/app/utils/auth-navigation';
 import {
     applyUserSettingsToDocument,
     buildDefaultUserSettings,
+    broadcastUserSettings,
+    cacheUserSettings,
     loadUserSettings,
     readCachedUserSettings,
+    saveUserSettings,
     USER_SETTINGS_EVENT,
     type UserDashboardSettings,
 } from '@/app/utils/user-settings';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 
 interface SidebarItem {
   label: string;
@@ -59,8 +62,8 @@ export function DashboardLayout({
   const [dashboardSettings, setDashboardSettings] = useState<UserDashboardSettings>(
     () => readCachedUserSettings() ?? buildDefaultUserSettings(),
   );
-  const isSidebarVisible = sidebarOpen || (!dashboardSettings.hideNavigation && !dashboardSettings.topNavigation);
   const [sidebarBadgeMap, setSidebarBadgeMap] = useState<Record<string, number>>({});
+  const settingsEditRef = useRef(0);
   const { user, token, isLoading } = useAuth();
   const pathname = usePathname();
   const resolvedUserRole = userRole === 'admin' || userRole === 'trainer' || userRole === 'trainee'
@@ -71,24 +74,14 @@ export function DashboardLayout({
   const isHiddenSidebar = dashboardSettings.hideNavigation && !isTopNavigation;
   const desktopMenuEnabled = isHiddenSidebar;
   const roleHomePath = getRoleHomePath(resolvedUserRole);
-  const systemNameLines = ['Speech-Enabled', 'Microlearning Platform'] as const;
-  const roleDescriptionMap = {
-    trainee: 'Assigned lessons, assessments, call practice, and coaching in one place.',
-    trainer: 'Monitor trainee performance, batch health, and coaching follow-through.',
-    admin: 'Oversee platform activity, training operations, and system readiness.',
-  } as const;
-  const roleWorkspaceHintMap = {
-    trainee: 'Stay on top of your modules, mock calls, and coaching tasks.',
-    trainer: 'Manage learning flow, reviews, and follow-up across your trainees.',
-    admin: 'Track system readiness, learning delivery, and organization-wide signals.',
-  } as const;
   const contentWidthClass = dashboardSettings.boxedLayout ? 'max-w-[1380px] 2xl:max-w-[1460px]' : 'max-w-none';
   const contentOuterSpacingClass = dashboardSettings.boxedLayout
     ? 'px-2 py-1.5 sm:px-3 sm:py-2 lg:px-3 lg:py-2 xl:px-4 xl:py-2'
     : 'px-2 py-1.5 sm:px-3 sm:py-2 lg:px-3 lg:py-2 xl:px-4 xl:py-2';
   const contentInnerSpacingClass = dashboardSettings.boxedLayout ? 'p-2 sm:p-2.5 lg:p-3 xl:p-3' : 'p-2 sm:p-2.5 lg:p-3 xl:p-3';
 
-  let desktopSidebarStateClass = 'lg:translate-x-0 lg:relative';
+  // Page scrolls as a document; the desktop sidebar pins to the viewport.
+  let desktopSidebarStateClass = 'lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:self-start';
   if (isTopNavigation) {
     desktopSidebarStateClass = 'lg:hidden';
   } else if (isHiddenSidebar) {
@@ -341,6 +334,29 @@ export function DashboardLayout({
     return items;
   }, [activeSidebarItem, currentPageLabel, currentPageSection, pathname, resolvedUserRole, roleHomePath]);
 
+  const isDarkTheme =
+    dashboardSettings.themeMode === 'dark' ||
+    (dashboardSettings.themeMode === 'default' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  // Apply immediately, then persist; roll back if the save fails.
+  const updateDashboardSettings = (patch: Partial<UserDashboardSettings>) => {
+    const previous = dashboardSettings;
+    const next = { ...previous, ...patch };
+    const editId = ++settingsEditRef.current;
+    setDashboardSettings(next);
+    cacheUserSettings(next);
+    broadcastUserSettings(next);
+    saveUserSettings(next).catch(() => {
+      if (editId !== settingsEditRef.current) return;
+      setDashboardSettings(previous);
+      cacheUserSettings(previous);
+      broadcastUserSettings(previous);
+      toast.error('Could not save your preference. Try again.');
+    });
+  };
+
   const handleSidebarLinkClick = () => {
     if (typeof window !== 'undefined' && (window.innerWidth < 1024 || isHiddenSidebar)) {
       setSidebarOpen(false);
@@ -364,7 +380,7 @@ export function DashboardLayout({
   }
 
   return (
-    <div className="relative flex min-h-0 overflow-x-hidden bg-background text-foreground">
+    <div className="relative flex min-h-dvh overflow-x-clip bg-background text-foreground">
       <a href="#workspace-main-content" className="skip-to-content">
         Skip to main content
       </a>
@@ -372,10 +388,10 @@ export function DashboardLayout({
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'linear-gradient(180deg, #fbfdff 0%, var(--background) 36%, #eef3f9 100%)',
+            'linear-gradient(180deg, var(--card) 0%, var(--background) 36%, var(--muted) 100%)',
         }}
       />
-      <Toaster position="top-right" richColors />
+      <Toaster position="top-right" richColors theme={isDarkTheme ? 'dark' : 'light'} />
       {sidebarOpen && (
         <button
           type="button"
@@ -389,189 +405,163 @@ export function DashboardLayout({
       <aside
         id="dashboard-sidebar"
         aria-label={`${ROLE_LABEL_MAP[resolvedUserRole]} navigation`}
-        aria-hidden={!isSidebarVisible}
-        className={`fixed inset-y-0 left-0 z-50 w-[20.5rem] max-w-[94vw] border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] backdrop-blur transition-transform duration-300 transform ${isMinifiedSidebar ? 'lg:w-[6.25rem]' : 'lg:w-[20.5rem]'} lg:max-w-none ${desktopSidebarStateClass} ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-[16.5rem] max-w-[86vw] border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${isMinifiedSidebar ? 'lg:w-[4.5rem]' : 'lg:w-[16.5rem]'} lg:max-w-none ${desktopSidebarStateClass} ${
+          sidebarOpen ? 'translate-x-0' : `-translate-x-full max-lg:invisible ${isHiddenSidebar ? 'lg:invisible' : ''}`
         }`}
-        style={{
-          backgroundImage:
-            'linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0)), radial-gradient(circle at top, rgba(59,130,246,0.18), transparent 22%)',
-        }}
       >
-        <div className="h-full flex flex-col">
-          <div className="border-b border-sidebar-border px-3 py-3 sm:px-3.5 sm:py-3.5 lg:px-3.5 lg:py-4">
-            <div className={`min-w-0 ${isMinifiedSidebar ? 'lg:flex lg:justify-center' : 'space-y-2.5'}`}>
-              <div className={`flex ${isMinifiedSidebar ? 'justify-center' : 'items-center'} gap-2.5`}>
-                <div className="relative h-[3.75rem] w-[3.75rem] shrink-0 overflow-hidden rounded-full border border-white/14 bg-white/10 shadow-[0_18px_32px_-24px_rgba(15,23,42,0.95)]">
-                  <Image
-                    src="/spvlogo.png"
-                    alt="St. Peter Velle Technical Training Center logo"
-                    fill
-                    priority
-                    sizes="68px"
-                    className="scale-[1.04] rounded-full object-cover"
-                  />
-                </div>
-                <div className={`min-w-0 space-y-0.5 ${isMinifiedSidebar ? 'lg:hidden' : ''}`}>
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/58">
-                    {systemNameLines[0]}
-                  </p>
-                  <h2 className="text-balance text-[0.95rem] font-semibold leading-5 tracking-normal text-white">
-                    {systemNameLines[1]}
-                  </h2>
-                </div>
-              </div>
-              {!isMinifiedSidebar ? (
-                <div className="rounded-xl border border-white/8 bg-white/[0.05] px-2.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="min-w-0">
-                      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
-                        {ROLE_LABEL_MAP[resolvedUserRole]}
-                      </p>
-                      <p className="mt-1 text-sm leading-5 text-sidebar-foreground/68">
-                        {roleWorkspaceHintMap[resolvedUserRole]}
-                      </p>
-                    </div>
-                    <div className="shrink-0 rounded-full border border-white/10 bg-white/8 px-2 py-0.5 text-[0.72rem] font-semibold text-sidebar-foreground/70">
-                      {resolvedSidebarItems.length} Links
-                    </div>
-                  </div>
-                </div>
-              ) : null}
+        <div className="flex h-full flex-col">
+          <div className={`flex items-center gap-3 border-b border-sidebar-border px-4 py-4 ${isMinifiedSidebar ? 'lg:justify-center lg:px-0' : ''}`}>
+            <div className="relative size-10 shrink-0 overflow-hidden rounded-full bg-white/10">
+              <Image
+                src="/spvlogo.png"
+                alt="St. Peter Velle Technical Training Center logo"
+                fill
+                priority
+                sizes="40px"
+                className="object-cover"
+              />
+            </div>
+            <div className={`min-w-0 ${isMinifiedSidebar ? 'lg:hidden' : ''}`}>
+              <p className="line-clamp-2 text-sm font-medium leading-5 text-white">
+                Speech-Enabled Microlearning Platform
+              </p>
+              <p className="text-xs leading-4 text-sidebar-foreground/60">{ROLE_LABEL_MAP[resolvedUserRole]}</p>
             </div>
           </div>
 
-          {/* Navigation Items */}
-          <nav className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-3 sm:py-3.5" aria-label={`${resolvedUserRole} workspace navigation`}>
-            {/* Navigation search removed */}
+          <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label={`${resolvedUserRole} workspace navigation`}>
             {groupedSidebarItems.map((group) => (
-              <div key={group.section} className="space-y-2 pb-3.5 last:pb-0">
-                {!isMinifiedSidebar ? (
-                  <div className="flex items-center gap-2 px-2.5">
-                    <div className="text-sm font-semibold uppercase tracking-normal text-sidebar-foreground/54">
-                      {group.section}
-                    </div>
-                    <div className="h-px flex-1 bg-white/8" />
-                  </div>
-                ) : null}
-                {group.items.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch={true}
-                    onClick={handleSidebarLinkClick}
-                    title={isMinifiedSidebar ? item.label : undefined}
-                    aria-label={isMinifiedSidebar ? item.label : undefined}
-                    aria-current={isActivePath(item.href) ? 'page' : undefined}
-                    className={`group relative flex items-center gap-2.5 rounded-2xl border px-2.5 py-2 transition-[background-color,color,transform,box-shadow,border-color] duration-200 hover:-translate-y-px ${isMinifiedSidebar ? 'lg:justify-center lg:px-2.5' : ''} ${
-                      isActivePath(item.href)
-                        ? 'border-white/12 bg-white/11 text-white shadow-[0_18px_34px_-24px_rgba(0,0,0,0.55)] ring-1 ring-white/10'
-                        : 'border-transparent text-sidebar-foreground/82 hover:border-white/8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-                    }`}
-                  >
-                    {isActivePath(item.href) ? (
-                      <span className="absolute left-1 top-1/2 h-7 w-1 -translate-y-1/2 rounded-full bg-white/80" />
-                    ) : null}
-                    <span
-                      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl border transition ${
-                        isActivePath(item.href)
-                          ? 'border-white/12 bg-white/10 text-white'
-                          : 'border-white/6 bg-white/[0.04] text-sidebar-foreground/80 group-hover:border-white/10 group-hover:bg-white/[0.08] group-hover:text-sidebar-accent-foreground'
-                      }`}
-                    >
-                      {item.icon}
-                    </span>
-                    <div className={`min-w-0 flex-1 ${isMinifiedSidebar ? 'lg:hidden' : ''}`}>
-                      <div className="line-clamp-2 text-[0.9rem] font-medium leading-5 text-pretty">{item.label}</div>
-                    </div>
-                    {item.badge && !isMinifiedSidebar ? (
-                      <Badge variant="danger" className="min-w-5 justify-center px-2 py-0.5 text-[0.68rem]">
-                        {item.badge}
-                      </Badge>
-                    ) : null}
-                    {isActivePath(item.href) && !item.badge && !isMinifiedSidebar ? (
-                      <span className="size-2 shrink-0 rounded-full bg-white/80" />
-                    ) : null}
-                  </Link>
-                ))}
+              <div key={group.section} className="mt-6 first:mt-0">
+                <p className={`mb-2 px-3 text-xs font-medium text-sidebar-foreground/55 ${isMinifiedSidebar ? 'lg:sr-only' : ''}`}>
+                  {group.section}
+                </p>
+                <ul className="space-y-1">
+                  {group.items.map((item) => {
+                    const isActive = isActivePath(item.href);
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          prefetch={true}
+                          onClick={handleSidebarLinkClick}
+                          title={isMinifiedSidebar ? item.label : undefined}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                            isMinifiedSidebar ? 'lg:justify-center lg:px-0' : ''
+                          } ${
+                            isActive
+                              ? 'bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                              : 'text-sidebar-foreground/75 hover:bg-white/5 hover:text-white'
+                          }`}
+                        >
+                          <span className="flex size-5 shrink-0 items-center justify-center [&_svg]:size-[18px] [&_svg]:stroke-[1.75]">
+                            {item.icon}
+                          </span>
+                          <span className={`min-w-0 flex-1 truncate ${isMinifiedSidebar ? 'lg:sr-only' : ''}`}>{item.label}</span>
+                          {item.badge ? (
+                            <span
+                              className={`rounded-md bg-red-500/90 px-1.5 text-xs leading-5 font-medium tabular-nums text-white ${
+                                isMinifiedSidebar ? 'lg:absolute lg:right-2 lg:top-1 lg:px-1 lg:text-[0.625rem] lg:leading-4' : ''
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          ) : null}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             ))}
-            {/* No empty state needed since search is removed; all items always shown */}
           </nav>
+
+          <div className={`flex items-center gap-1 border-t border-sidebar-border p-3 ${isMinifiedSidebar ? 'lg:flex-col' : ''}`}>
+            <button
+              type="button"
+              onClick={() => updateDashboardSettings({ themeMode: isDarkTheme ? 'light' : 'dark' })}
+              aria-label={isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isMinifiedSidebar ? (isDarkTheme ? 'Light theme' : 'Dark theme') : undefined}
+              className={`flex h-9 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-sm text-sidebar-foreground/75 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                isMinifiedSidebar ? 'lg:w-10 lg:flex-none lg:justify-center lg:px-0' : ''
+              }`}
+            >
+              <LazyIcon name={isDarkTheme ? 'Sun' : 'Moon'} size={18} strokeWidth={1.75} />
+              <span className={`truncate ${isMinifiedSidebar ? 'lg:sr-only' : ''}`}>{isDarkTheme ? 'Light theme' : 'Dark theme'}</span>
+            </button>
+            {!isTopNavigation && !isHiddenSidebar ? (
+              <button
+                type="button"
+                onClick={() => updateDashboardSettings({ minifyNavigation: !isMinifiedSidebar })}
+                aria-controls="dashboard-sidebar"
+                aria-expanded={!isMinifiedSidebar}
+                aria-label={isMinifiedSidebar ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={isMinifiedSidebar ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="hidden size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/75 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 lg:flex"
+              >
+                <LazyIcon name={isMinifiedSidebar ? 'PanelLeftOpen' : 'PanelLeftClose'} size={18} strokeWidth={1.75} />
+              </button>
+            ) : null}
+          </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {/* Top Navigation Bar */}
         <header
           role="banner"
-          className={`workspace-topbar flex flex-col gap-2 border-b border-border/80 px-2.5 py-2 shadow-sm sm:px-3 sm:py-2.5 lg:flex-row lg:items-center lg:justify-between lg:px-3.5 xl:px-4 ${
+          className={`workspace-topbar flex items-center gap-3 border-b border-border/80 px-4 py-3 lg:px-6 ${
             dashboardSettings.fixedHeader ? 'sticky top-0 z-30' : ''
           }`}
         >
-          <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-controls="dashboard-sidebar"
-              aria-expanded={sidebarOpen}
-              className={`inline-flex items-center justify-center rounded-2xl border border-border bg-background p-2.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground ${
-                desktopMenuEnabled ? 'lg:inline-flex' : 'lg:hidden'
-              }`}
-              aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              title={sidebarOpen ? 'Close menu' : 'Open menu'}
-            >
-              {sidebarOpen ? <LazyIcon name="X" size={22} /> : <LazyIcon name="Menu" size={22} />}
-            </button>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            aria-controls="dashboard-sidebar"
+            aria-expanded={sidebarOpen}
+            className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground ${
+              desktopMenuEnabled ? 'lg:inline-flex' : 'lg:hidden'
+            }`}
+            aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            <LazyIcon name={sidebarOpen ? 'X' : 'Menu'} size={18} strokeWidth={1.75} />
+          </button>
 
-            <button type="button" onClick={() => {}} aria-hidden className="sr-only" />
-
-            <div className="min-w-0 space-y-1.5">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-primary/12 bg-primary/6 px-2 py-0.5 text-[0.72rem] font-semibold uppercase tracking-normal text-primary">
-                    {ROLE_LABEL_MAP[resolvedUserRole]}
-                  </span>
-                  <span className="rounded-full border border-border/70 bg-background px-2 py-0.5 text-[0.72rem] font-semibold uppercase tracking-normal text-muted-foreground">
-                    {currentPageSection}
-                  </span>
-                  <Badge variant="info" className="px-2 py-0.5 text-[0.72rem]">
-                    Live Workspace
-                  </Badge>
+          <div className="min-w-0 flex-1">
+            <div className="workspace-breadcrumbs">
+              {headerBreadcrumbs.map((item, index) => (
+                <div key={`${item.label}-${index}`} className="contents">
+                  {index > 0 ? (
+                    <span className="workspace-breadcrumb-separator">
+                      <LazyIcon name="ChevronRight" size={14} />
+                    </span>
+                  ) : null}
+                  {item.href ? (
+                    <Link href={item.href} className="transition-colors hover:text-foreground">
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <span>{item.label}</span>
+                  )}
                 </div>
-                <div className="workspace-breadcrumbs">
-                  {headerBreadcrumbs.map((item, index) => (
-                    <div key={`${item.label}-${index}`} className="contents">
-                      {index > 0 ? (
-                        <span className="workspace-breadcrumb-separator">
-                          <LazyIcon name="ChevronRight" size={14} />
-                        </span>
-                      ) : null}
-                      {item.href ? (
-                        <Link href={item.href} className="transition-colors hover:text-foreground">
-                          {item.label}
-                        </Link>
-                      ) : (
-                        <span>{item.label}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <h1 className="line-clamp-2 text-balance text-[1.05rem] font-bold tracking-normal text-foreground sm:text-[1.2rem] lg:text-[1.38rem] xl:text-[1.5rem]">
-                  {currentPageLabel}
-                </h1>
-                <p className="hidden max-w-3xl text-sm leading-5 text-muted-foreground sm:block">
-                  {roleDescriptionMap[resolvedUserRole]}
-                </p>
-                <p className="text-sm leading-5 text-muted-foreground/85 sm:hidden">
-                  {roleWorkspaceHintMap[resolvedUserRole]}
-                </p>
-              </div>
+              ))}
             </div>
+            <h1 className="truncate text-xl font-semibold leading-7 text-foreground sm:text-2xl sm:leading-8">
+              {currentPageLabel}
+            </h1>
           </div>
 
-          <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2.5 lg:w-auto lg:justify-end">
+          <div className="flex shrink-0 items-center gap-2">
+            {isTopNavigation ? (
+              <button
+                type="button"
+                onClick={() => updateDashboardSettings({ themeMode: isDarkTheme ? 'light' : 'dark' })}
+                aria-label={isDarkTheme ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="hidden size-10 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground lg:inline-flex"
+              >
+                <LazyIcon name={isDarkTheme ? 'Sun' : 'Moon'} size={18} strokeWidth={1.75} />
+              </button>
+            ) : null}
             <ProfileManagementDialog />
           </div>
         </header>
@@ -583,7 +573,7 @@ export function DashboardLayout({
                 {groupedSidebarItems.map((group) => (
                   <div
                     key={`top-group-${group.section}`}
-                    className="rounded-xl border border-border/70 bg-white/90 px-3 py-2.5 shadow-[0_16px_34px_-30px_rgba(15,23,42,0.26)]"
+                    className="rounded-xl border border-border/70 bg-card/90 px-3 py-2.5 shadow-[0_16px_34px_-30px_rgba(15,23,42,0.26)]"
                   >
                     <div className="mb-2.5 flex items-center gap-2">
                       <div className="text-[0.68rem] font-semibold uppercase tracking-normal text-muted-foreground">
@@ -630,7 +620,7 @@ export function DashboardLayout({
         <main
           id="workspace-main-content"
           role="main"
-          className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable_both-edges]"
+          className="min-w-0 flex-1"
           tabIndex={-1}
         >
           <div className={`dashboard-page mx-auto w-full ${contentOuterSpacingClass} ${contentWidthClass}`}>

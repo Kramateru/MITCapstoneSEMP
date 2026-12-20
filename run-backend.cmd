@@ -42,12 +42,31 @@ if defined PYTHONPATH (
   set "PYTHONPATH=%APP_ROOT%;%BACKEND_DIR%"
 )
 
-set "PYTHON_EXE=%BACKEND_DIR%\venv\Scripts\python.exe"
-if not exist "%PYTHON_EXE%" set "PYTHON_EXE=%APP_ROOT%venv\Scripts\python.exe"
-if not exist "%PYTHON_EXE%" for /f "delims=" %%I in ('where python.exe 2^>nul') do set "PYTHON_EXE=%%I"
-if not exist "%PYTHON_EXE%" for /f "delims=" %%I in ('where py.exe 2^>nul') do set "PYTHON_EXE=%%I" & set "PYTHON_ARGS=-3"
+set "PYTHON_EXE="
+set "PYTHON_ARGS="
+if exist "%BACKEND_DIR%\venv\Scripts\python.exe" set "PYTHON_EXE=%BACKEND_DIR%\venv\Scripts\python.exe"
+if not defined PYTHON_EXE if exist "%APP_ROOT%venv\Scripts\python.exe" set "PYTHON_EXE=%APP_ROOT%venv\Scripts\python.exe"
+if defined PYTHON_EXE (
+  "%PYTHON_EXE%" -c "import sys" >nul 2>&1
+  if errorlevel 1 set "PYTHON_EXE="
+)
+for /f "delims=" %%I in ('where python.exe 2^>nul') do (
+  if not defined PYTHON_EXE (
+    "%%I" -c "import sys" >nul 2>&1
+    if not errorlevel 1 set "PYTHON_EXE=%%I"
+  )
+)
+if not defined PYTHON_EXE for /f "delims=" %%I in ('where py.exe 2^>nul') do (
+  if not defined PYTHON_EXE (
+    "%%I" -3 -c "import sys" >nul 2>&1
+    if not errorlevel 1 (
+      set "PYTHON_EXE=%%I"
+      set "PYTHON_ARGS=-3"
+    )
+  )
+)
 
-if not exist "%PYTHON_EXE%" (
+if not defined PYTHON_EXE (
   echo Python runtime not found.
   echo Install Python 3 and ensure "python.exe" or "py.exe" is on PATH before starting the backend.
   exit /b 1
