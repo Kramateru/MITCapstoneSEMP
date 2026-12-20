@@ -7,7 +7,7 @@ set -euo pipefail
 FRONTEND_DIR="$(cd "$(dirname "$0")/../frontend" && pwd)"
 cd "$FRONTEND_DIR"
 
-DEFAULT_PRODUCTION_BACKEND_URL="https://speech-bpo-backend.onrender.com"
+DEFAULT_PRODUCTION_BACKEND_URL="https://semp-bpo-backend.onrender.com"
 
 # Inherit BACKEND_URL from env or default.
 if [ -z "${NEXT_PUBLIC_BACKEND_URL:-}" ]; then

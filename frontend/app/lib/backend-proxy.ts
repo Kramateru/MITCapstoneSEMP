@@ -4,7 +4,7 @@ import { getConfigValue } from '@/app/lib/assessment/env'
 
 const DEFAULT_BACKEND_URL = 'http://127.0.0.1:8000'
 const DEFAULT_PRODUCTION_BACKEND_URLS = [
-  'https://speech-bpo-backend.onrender.com',
+  'https://semp-bpo-backend.onrender.com',
 ]
 const DEFAULT_LOOPBACK_BACKEND_URLS = [
   'http://127.0.0.1:8000',
