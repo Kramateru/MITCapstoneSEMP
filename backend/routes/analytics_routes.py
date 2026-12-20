@@ -743,7 +743,7 @@ async def get_trainee_session_history(
     
     sessions = db.query(PracticeSession).filter(
         PracticeSession.user_id == trainee_id
-    ).order_by(PracticeSession.created_at.desc()).offset(skip).limit(limit).all()
+    ).order_by(PracticeSession.created_at.desc(), PracticeSession.id).offset(skip).limit(limit).all()
     
     result = []
     for session in sessions:

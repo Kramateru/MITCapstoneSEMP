@@ -90,7 +90,7 @@ async def get_interaction_history(
         query = query.filter(SimSession.trainee_id == trainee_id)
 
     sessions = (
-        query.order_by(SimSession.completed_at.desc(), SimSession.created_at.desc())
+        query.order_by(SimSession.completed_at.desc(), SimSession.created_at.desc(), SimSession.id)
         .offset(skip)
         .limit(limit)
         .all()

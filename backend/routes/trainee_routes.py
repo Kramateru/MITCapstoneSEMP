@@ -7,7 +7,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends as FastAPIDepends, File, Form, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends as FastAPIDepends, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -554,8 +554,8 @@ async def get_assigned_scenarios(
 async def get_all_scenarios(
     current_user: Any = Depends(verify_trainee),
     db: Session = Depends(),
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
     difficulty: Optional[str] = None,
 ):
     """Get all published scenarios available for self-registration"""
@@ -564,7 +564,7 @@ async def get_all_scenarios(
     if difficulty:
         query = query.filter(Scenario.difficulty == difficulty)
 
-    scenarios = query.offset(skip).limit(limit).all()
+    scenarios = query.order_by(Scenario.created_at.desc(), Scenario.id).offset(skip).limit(limit).all()
 
     # Count attempts for each
     attempts = (
@@ -946,8 +946,8 @@ async def list_practice_sessions(
     current_user: Any = Depends(verify_trainee),
     db: Session = Depends(),
     scenario_id: Optional[str] = None,
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ):
     """Get trainee's practice session history"""
     query = db.query(PracticeSession).filter(PracticeSession.user_id == current_user.id)
@@ -956,7 +956,7 @@ async def list_practice_sessions(
         query = query.filter(PracticeSession.scenario_id == scenario_id)
 
     sessions = (
-        query.order_by(PracticeSession.created_at.desc())
+        query.order_by(PracticeSession.created_at.desc(), PracticeSession.id)
         .offset(skip)
         .limit(limit)
         .all()
@@ -992,14 +992,14 @@ async def list_dashboard_scenarios(
 async def list_dashboard_sessions(
     current_user: Any = Depends(verify_trainee),
     db: Session = Depends(),
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ):
     """UI-friendly session list for trainee dashboard."""
     sessions = (
         db.query(PracticeSession)
         .filter(PracticeSession.user_id == current_user.id)
-        .order_by(PracticeSession.created_at.desc())
+        .order_by(PracticeSession.created_at.desc(), PracticeSession.id)
         .offset(skip)
         .limit(limit)
         .all()

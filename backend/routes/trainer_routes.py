@@ -1503,14 +1503,14 @@ async def create_batch(
 async def list_batches(
     current_user: Any = Depends(verify_trainer),
     db: Session = Depends(),
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ):
     """List all batches created by this trainer"""
     batches = (
         db.query(Batch)
         .filter(Batch.created_by == current_user.id)
-        .order_by(Batch.wave_number.is_(None), Batch.wave_number.asc(), Batch.name.asc())
+        .order_by(Batch.wave_number.is_(None), Batch.wave_number.asc(), Batch.name.asc(), Batch.id)
         .offset(skip)
         .limit(limit)
         .all()
@@ -3006,13 +3006,14 @@ async def create_course(
 async def list_courses(
     current_user: Any = Depends(verify_trainer),
     db: Session = Depends(),
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ):
     """List all courses created by this trainer"""
     courses = (
         db.query(Course)
         .filter(Course.created_by == current_user.id)
+        .order_by(Course.created_at.desc(), Course.id)
         .offset(skip)
         .limit(limit)
         .all()
@@ -3219,8 +3220,8 @@ async def get_interaction_history(
     db: Session = Depends(),
     batch_id: Optional[str] = None,
     user_id: Optional[str] = None,
-    skip: int = 0,
-    limit: int = 50,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
 ):
     """Get practice sessions for trainer's assigned batch/users"""
     trainer_batches = db.query(Batch).filter(Batch.created_by == current_user.id).all()
@@ -3247,7 +3248,7 @@ async def get_interaction_history(
     query = db.query(PracticeSession).filter(PracticeSession.user_id.in_(trainer_user_ids))
 
     sessions = (
-        query.order_by(PracticeSession.created_at.desc())
+        query.order_by(PracticeSession.created_at.desc(), PracticeSession.id)
         .offset(skip)
         .limit(limit)
         .all()

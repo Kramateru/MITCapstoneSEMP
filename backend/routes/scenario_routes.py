@@ -124,7 +124,7 @@ async def list_scenarios(
     if lob:
         query = query.filter(Scenario.lob == lob)
     
-    scenarios = query.offset(skip).limit(limit).all()
+    scenarios = query.order_by(Scenario.created_at.desc(), Scenario.id).offset(skip).limit(limit).all()
     return [ScenarioResponse.from_orm(s) for s in scenarios]
 
 
