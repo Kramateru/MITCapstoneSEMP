@@ -620,7 +620,7 @@ export default function MCQAssessment({ category, onComplete }: MCQAssessmentPro
           </CardHeader>
           <CardContent>
             <div className="mb-4 grid gap-3">
-              <Input
+              <Input aria-label="Search assessments"
                 value={queueSearch}
                 onChange={(event) => setQueueSearch(event.target.value)}
                 placeholder="Search category, assessment, or certificate"

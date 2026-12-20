@@ -293,14 +293,14 @@ export function TrainerBuilderPanel({
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
             <div className="font-semibold text-slate-900">Create Category</div>
             <div className="mt-3 space-y-3">
-              <Input
+              <Input aria-label="Category title"
                 placeholder="Category title"
                 value={newCategoryDraft.title}
                 onChange={(event) =>
                   setNewCategoryDraft((current) => ({ ...current, title: event.target.value }))
                 }
               />
-              <Textarea
+              <Textarea aria-label="Category description"
                 placeholder="Category description"
                 value={newCategoryDraft.description}
                 onChange={(event) =>
@@ -308,7 +308,7 @@ export function TrainerBuilderPanel({
                 }
                 rows={3}
               />
-              <Input
+              <Input aria-label="Passing score (%)"
                 type="number"
                 min={0}
                 max={100}
@@ -370,14 +370,14 @@ export function TrainerBuilderPanel({
 
               <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
                 <div className="grid gap-3 lg:grid-cols-[1.2fr,1fr,180px,180px]">
-                  <Input
+                  <Input aria-label="New assessment title"
                     placeholder="New assessment title"
                     value={newAssessmentDraft.title}
                     onChange={(event) =>
                       setNewAssessmentDraft((current) => ({ ...current, title: event.target.value }))
                     }
                   />
-                  <Textarea
+                  <Textarea aria-label="Description"
                     placeholder="Description"
                     value={newAssessmentDraft.description}
                     onChange={(event) =>
@@ -391,7 +391,7 @@ export function TrainerBuilderPanel({
                       setNewAssessmentDraft((current) => ({ ...current, type: value }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Assessment type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -416,13 +416,13 @@ export function TrainerBuilderPanel({
                   <CardTitle>Assessment Settings</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-4 lg:grid-cols-[1fr,1fr,180px,180px]">
-                  <Input
+                  <Input aria-label="Assessment title"
                     value={assessmentDraft.title}
                     onChange={(event) =>
                       setAssessmentDraft((current) => ({ ...current, title: event.target.value }))
                     }
                   />
-                  <Textarea
+                  <Textarea aria-label="Assessment description"
                     value={assessmentDraft.description}
                     onChange={(event) =>
                       setAssessmentDraft((current) => ({ ...current, description: event.target.value }))
@@ -435,7 +435,7 @@ export function TrainerBuilderPanel({
                       setAssessmentDraft((current) => ({ ...current, type: value }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Assessment type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -475,7 +475,7 @@ export function TrainerBuilderPanel({
                     <CardTitle className="text-base">Add Question</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <Textarea
+                    <Textarea aria-label="Question text"
                       value={newQuestionDraft.questionText}
                       onChange={(event) =>
                         setNewQuestionDraft((current) => ({ ...current, questionText: event.target.value }))
@@ -490,7 +490,7 @@ export function TrainerBuilderPanel({
                           setNewQuestionDraft((current) => ({ ...current, questionType: value }))
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Question type">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -498,7 +498,7 @@ export function TrainerBuilderPanel({
                           <SelectItem value="fill_blank">Fill Blank</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Input
+                      <Input aria-label="Correct answer"
                         value={newQuestionDraft.correctAnswer}
                         onChange={(event) =>
                           setNewQuestionDraft((current) => ({ ...current, correctAnswer: event.target.value }))
@@ -510,7 +510,7 @@ export function TrainerBuilderPanel({
                     {newQuestionDraft.questionType === 'multiple_choice' ? (
                       <div className="space-y-2">
                         {newQuestionDraft.options.map((option, index) => (
-                          <Input
+                          <Input aria-label={`Option ${index + 1}`}
                             key={`new-option-${index}`}
                             value={option}
                             onChange={(event) =>
@@ -526,7 +526,7 @@ export function TrainerBuilderPanel({
                       </div>
                     ) : null}
 
-                    <Textarea
+                    <Textarea aria-label="Explanation"
                       value={newQuestionDraft.explanation}
                       onChange={(event) =>
                         setNewQuestionDraft((current) => ({ ...current, explanation: event.target.value }))
@@ -585,7 +585,7 @@ function CategoryEditor({
       <CardContent className="grid gap-4 lg:grid-cols-[1fr,1fr,180px]">
         <div>
           <Label>Title</Label>
-          <Input
+          <Input aria-label="Title"
             className="mt-2"
             value={draft.title}
             onChange={(event) => onDraftChange({ ...draft, title: event.target.value })}
@@ -593,7 +593,7 @@ function CategoryEditor({
         </div>
         <div>
           <Label>Description</Label>
-          <Textarea
+          <Textarea aria-label="Description"
             className="mt-2"
             value={draft.description}
             onChange={(event) => onDraftChange({ ...draft, description: event.target.value })}
@@ -603,7 +603,7 @@ function CategoryEditor({
         <div className="space-y-3">
           <div>
             <Label>Passing Score</Label>
-            <Input
+            <Input aria-label="Passing Score"
               className="mt-2"
               type="number"
               min={0}

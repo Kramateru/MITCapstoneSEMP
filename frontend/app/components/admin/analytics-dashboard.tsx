@@ -258,7 +258,7 @@ export default function AnalyticsDashboard() {
     }
 
     socket.onopen = () => {
-      setLiveStatus('Live admin analytics websocket connected.')
+      setLiveStatus('Live updates on')
     }
 
     socket.onclose = () => {
@@ -548,7 +548,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="This view compares trainer-owned cohorts on the two management signals that matter most: completion follow-through and overall result quality."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={trainerRows.slice(0, 10)} margin={{ top: 44, right: 12, left: 0, bottom: 72 }}>
@@ -622,7 +622,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="This comparison helps spot whether a batch is underperforming because it is incomplete, low scoring, or both."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={batchRows.slice(0, 10)} margin={{ top: 44, right: 12, left: 0, bottom: 72 }}>
@@ -700,7 +700,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="A horizontal comparison works better here because module names are long and the goal is ranking effectiveness, not showing a time series."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div
                         className="chart-scroll-inner"
                         style={{ minWidth: 0, height: `${getCategoricalChartHeight(moduleEffectivenessRows.length, 340, 48, 520)}px` }}
@@ -779,7 +779,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="This view separates scenario difficulty from execution quality by showing score and pass rate together."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[340px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={callSimulationRows.slice(0, 10)} margin={{ top: 44, right: 12, left: 0, bottom: 78 }}>
@@ -853,7 +853,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="These KPI percentages reflect the call-quality signals coming back from completed mock-call evaluations."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner" style={{ minWidth: 0, height: `${getCategoricalChartHeight(qualityKpiRows.length, 280, 48, 420)}px` }}>
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={qualityKpiRows} layout="vertical" margin={{ top: 12, right: 18, left: 12, bottom: 8 }}>
@@ -997,7 +997,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="This mix quickly shows whether the current scope is healthy overall or hiding a long tail of risky results."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div className="chart-scroll-inner h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
                           <BarChart data={data?.performance_breakdown || []} margin={{ top: 24, right: 12, left: 0, bottom: 6 }}>
@@ -1064,7 +1064,7 @@ export default function AnalyticsDashboard() {
                     ]}
                     note="Showing both score and pass rate reveals whether an assessment is difficult, poorly retained, or simply under-attempted."
                   >
-                    <div className="chart-scroll-shell">
+                    <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                       <div
                         className="chart-scroll-inner"
                         style={{ minWidth: 0, height: `${getCategoricalChartHeight(assessmentEffectivenessRows.length, 320, 48, 520)}px` }}

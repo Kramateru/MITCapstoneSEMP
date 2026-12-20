@@ -433,47 +433,47 @@
   .dark :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/70, .bg-emerald-50\/80) { background-color: color-mix(in srgb, #10b981 14%, var(--card)) !important; }
   .dark .bg-emerald-100 { background-color: color-mix(in srgb, #10b981 22%, var(--card)) !important; }
   .dark :is(.border-emerald-100, .border-emerald-200) { border-color: color-mix(in srgb, #10b981 35%, var(--border)) !important; }
-  .dark :is(.text-emerald-700, .text-emerald-800, .text-emerald-900) { color: #6ee7b7 !important; }
+  .dark :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-emerald-950) { color: #6ee7b7 !important; }
   .dark :is(.bg-green-50, .bg-green-50\/50, .bg-green-50\/70, .bg-green-50\/80) { background-color: color-mix(in srgb, #22c55e 14%, var(--card)) !important; }
   .dark .bg-green-100 { background-color: color-mix(in srgb, #22c55e 22%, var(--card)) !important; }
   .dark :is(.border-green-100, .border-green-200) { border-color: color-mix(in srgb, #22c55e 35%, var(--border)) !important; }
-  .dark :is(.text-green-700, .text-green-800, .text-green-900) { color: #86efac !important; }
+  .dark :is(.text-green-600, .text-green-700, .text-green-800, .text-green-900, .text-green-950) { color: #86efac !important; }
   .dark :is(.bg-amber-50, .bg-amber-50\/50, .bg-amber-50\/70, .bg-amber-50\/80) { background-color: color-mix(in srgb, #f59e0b 14%, var(--card)) !important; }
   .dark .bg-amber-100 { background-color: color-mix(in srgb, #f59e0b 22%, var(--card)) !important; }
   .dark :is(.border-amber-100, .border-amber-200) { border-color: color-mix(in srgb, #f59e0b 35%, var(--border)) !important; }
-  .dark :is(.text-amber-700, .text-amber-800, .text-amber-900) { color: #fcd34d !important; }
+  .dark :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950) { color: #fcd34d !important; }
   .dark :is(.bg-yellow-50, .bg-yellow-50\/50, .bg-yellow-50\/70, .bg-yellow-50\/80) { background-color: color-mix(in srgb, #eab308 14%, var(--card)) !important; }
   .dark .bg-yellow-100 { background-color: color-mix(in srgb, #eab308 22%, var(--card)) !important; }
   .dark :is(.border-yellow-100, .border-yellow-200) { border-color: color-mix(in srgb, #eab308 35%, var(--border)) !important; }
-  .dark :is(.text-yellow-700, .text-yellow-800, .text-yellow-900) { color: #fde047 !important; }
+  .dark :is(.text-yellow-600, .text-yellow-700, .text-yellow-800, .text-yellow-900, .text-yellow-950) { color: #fde047 !important; }
   .dark :is(.bg-sky-50, .bg-sky-50\/50, .bg-sky-50\/70, .bg-sky-50\/80) { background-color: color-mix(in srgb, #0ea5e9 14%, var(--card)) !important; }
   .dark .bg-sky-100 { background-color: color-mix(in srgb, #0ea5e9 22%, var(--card)) !important; }
   .dark :is(.border-sky-100, .border-sky-200) { border-color: color-mix(in srgb, #0ea5e9 35%, var(--border)) !important; }
-  .dark :is(.text-sky-700, .text-sky-800, .text-sky-900) { color: #7dd3fc !important; }
+  .dark :is(.text-sky-600, .text-sky-700, .text-sky-800, .text-sky-900, .text-sky-950) { color: #7dd3fc !important; }
   .dark :is(.bg-blue-50, .bg-blue-50\/50, .bg-blue-50\/70, .bg-blue-50\/80) { background-color: color-mix(in srgb, #3b82f6 14%, var(--card)) !important; }
   .dark .bg-blue-100 { background-color: color-mix(in srgb, #3b82f6 22%, var(--card)) !important; }
   .dark :is(.border-blue-100, .border-blue-200) { border-color: color-mix(in srgb, #3b82f6 35%, var(--border)) !important; }
-  .dark :is(.text-blue-700, .text-blue-800, .text-blue-900) { color: #93c5fd !important; }
+  .dark :is(.text-blue-600, .text-blue-700, .text-blue-800, .text-blue-900, .text-blue-950) { color: #93c5fd !important; }
   .dark :is(.bg-rose-50, .bg-rose-50\/50, .bg-rose-50\/70, .bg-rose-50\/80) { background-color: color-mix(in srgb, #f43f5e 14%, var(--card)) !important; }
   .dark .bg-rose-100 { background-color: color-mix(in srgb, #f43f5e 22%, var(--card)) !important; }
   .dark :is(.border-rose-100, .border-rose-200) { border-color: color-mix(in srgb, #f43f5e 35%, var(--border)) !important; }
-  .dark :is(.text-rose-700, .text-rose-800, .text-rose-900) { color: #fda4af !important; }
+  .dark :is(.text-rose-600, .text-rose-700, .text-rose-800, .text-rose-900, .text-rose-950) { color: #fda4af !important; }
   .dark :is(.bg-red-50, .bg-red-50\/50, .bg-red-50\/70, .bg-red-50\/80) { background-color: color-mix(in srgb, #ef4444 14%, var(--card)) !important; }
   .dark .bg-red-100 { background-color: color-mix(in srgb, #ef4444 22%, var(--card)) !important; }
   .dark :is(.border-red-100, .border-red-200) { border-color: color-mix(in srgb, #ef4444 35%, var(--border)) !important; }
-  .dark :is(.text-red-700, .text-red-800, .text-red-900) { color: #fca5a5 !important; }
+  .dark :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900, .text-red-950) { color: #fca5a5 !important; }
   .dark :is(.bg-violet-50, .bg-violet-50\/50, .bg-violet-50\/70, .bg-violet-50\/80) { background-color: color-mix(in srgb, #8b5cf6 14%, var(--card)) !important; }
   .dark .bg-violet-100 { background-color: color-mix(in srgb, #8b5cf6 22%, var(--card)) !important; }
   .dark :is(.border-violet-100, .border-violet-200) { border-color: color-mix(in srgb, #8b5cf6 35%, var(--border)) !important; }
-  .dark :is(.text-violet-700, .text-violet-800, .text-violet-900) { color: #c4b5fd !important; }
+  .dark :is(.text-violet-600, .text-violet-700, .text-violet-800, .text-violet-900, .text-violet-950) { color: #c4b5fd !important; }
   .dark :is(.bg-indigo-50, .bg-indigo-50\/50, .bg-indigo-50\/70, .bg-indigo-50\/80) { background-color: color-mix(in srgb, #6366f1 14%, var(--card)) !important; }
   .dark .bg-indigo-100 { background-color: color-mix(in srgb, #6366f1 22%, var(--card)) !important; }
   .dark :is(.border-indigo-100, .border-indigo-200) { border-color: color-mix(in srgb, #6366f1 35%, var(--border)) !important; }
-  .dark :is(.text-indigo-700, .text-indigo-800, .text-indigo-900) { color: #a5b4fc !important; }
+  .dark :is(.text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900, .text-indigo-950) { color: #a5b4fc !important; }
   .dark :is(.bg-orange-50, .bg-orange-50\/50, .bg-orange-50\/70, .bg-orange-50\/80) { background-color: color-mix(in srgb, #f97316 14%, var(--card)) !important; }
   .dark .bg-orange-100 { background-color: color-mix(in srgb, #f97316 22%, var(--card)) !important; }
   .dark :is(.border-orange-100, .border-orange-200) { border-color: color-mix(in srgb, #f97316 35%, var(--border)) !important; }
-  .dark :is(.text-orange-700, .text-orange-800, .text-orange-900) { color: #fdba74 !important; }
+  .dark :is(.text-orange-600, .text-orange-700, .text-orange-800, .text-orange-900, .text-orange-950) { color: #fdba74 !important; }
   .dark :is(.bg-teal-50, .bg-teal-50\/50, .bg-teal-50\/70, .bg-teal-50\/80) { background-color: color-mix(in srgb, #14b8a6 14%, var(--card)) !important; }
   .dark .bg-teal-100 { background-color: color-mix(in srgb, #14b8a6 22%, var(--card)) !important; }
   .dark :is(.border-teal-100, .border-teal-200) { border-color: color-mix(in srgb, #14b8a6 35%, var(--border)) !important; }
@@ -481,7 +481,7 @@
   .dark :is(.bg-cyan-50, .bg-cyan-50\/50, .bg-cyan-50\/70, .bg-cyan-50\/80) { background-color: color-mix(in srgb, #06b6d4 14%, var(--card)) !important; }
   .dark .bg-cyan-100 { background-color: color-mix(in srgb, #06b6d4 22%, var(--card)) !important; }
   .dark :is(.border-cyan-100, .border-cyan-200) { border-color: color-mix(in srgb, #06b6d4 35%, var(--border)) !important; }
-  .dark :is(.text-cyan-700, .text-cyan-800, .text-cyan-900) { color: #67e8f9 !important; }
+  .dark :is(.text-cyan-600, .text-cyan-700, .text-cyan-800, .text-cyan-900, .text-cyan-950) { color: #67e8f9 !important; }
   .dark :is(.bg-purple-50, .bg-purple-50\/50, .bg-purple-50\/70, .bg-purple-50\/80) { background-color: color-mix(in srgb, #a855f7 14%, var(--card)) !important; }
   .dark .bg-purple-100 { background-color: color-mix(in srgb, #a855f7 22%, var(--card)) !important; }
   .dark :is(.border-purple-100, .border-purple-200) { border-color: color-mix(in srgb, #a855f7 35%, var(--border)) !important; }

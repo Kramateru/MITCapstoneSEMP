@@ -103,7 +103,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Batch</Label>
           <Select value={value.batchId || NONE_VALUE} onValueChange={(nextValue) => setField('batchId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Batch" className="w-full">
               <SelectValue placeholder="All batches" />
             </SelectTrigger>
             <SelectContent>
@@ -120,7 +120,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Trainee</Label>
           <Select value={value.traineeId || NONE_VALUE} onValueChange={(nextValue) => setField('traineeId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Trainee" className="w-full">
               <SelectValue placeholder="All trainees" />
             </SelectTrigger>
             <SelectContent>
@@ -137,7 +137,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Module</Label>
           <Select value={value.moduleId || NONE_VALUE} onValueChange={(nextValue) => setField('moduleId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Module" className="w-full">
               <SelectValue placeholder="All modules" />
             </SelectTrigger>
             <SelectContent>
@@ -154,7 +154,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Assessment</Label>
           <Select value={value.assessmentId || NONE_VALUE} onValueChange={(nextValue) => setField('assessmentId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Assessment" className="w-full">
               <SelectValue placeholder="All assessments" />
             </SelectTrigger>
             <SelectContent>
@@ -171,7 +171,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
         <div className="space-y-2">
           <Label>Exercise</Label>
           <Select value={value.exerciseId || NONE_VALUE} onValueChange={(nextValue) => setField('exerciseId', nextValue === NONE_VALUE ? '' : nextValue)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label="Exercise" className="w-full">
               <SelectValue placeholder="All exercises" />
             </SelectTrigger>
             <SelectContent>
@@ -187,7 +187,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
 
         <div className="space-y-2">
           <Label>Start Date</Label>
-          <Input
+          <Input aria-label="Start Date"
             type="date"
             className="w-full"
             value={value.startDate}
@@ -197,7 +197,7 @@ export function TrainerLearningFilterBar({ value, options, onChange }: Props) {
 
         <div className="space-y-2">
           <Label>End Date</Label>
-          <Input
+          <Input aria-label="End Date"
             type="date"
             className="w-full"
             value={value.endDate}

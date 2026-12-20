@@ -64,7 +64,7 @@ export default function PronunciationAssessment() {
         <label className="mb-2 block text-sm font-semibold text-foreground">
           Reference Text
         </label>
-        <textarea
+        <textarea aria-label="Reference text"
           value={referenceText}
           onChange={(event) => setReferenceText(event.target.value)}
           disabled={isRecording || isProcessing}

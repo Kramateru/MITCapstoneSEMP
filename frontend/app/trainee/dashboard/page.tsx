@@ -11,6 +11,7 @@ import {
     NoticeBanner,
     SectionPanel,
     SoftStat,
+    LoadErrorPanel,
 } from '@/app/components/ui/dashboard-kit';
 import { Input } from '@/app/components/ui/input';
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
@@ -141,6 +142,7 @@ export default function TraineeDashboard() {
   const [isChanging, setIsChanging] = useState(false);
   const [strengthTouched, setStrengthTouched] = useState(false);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const hasLoadedWorkspace = useRef(false);
 
   const loadTraineeStats = useCallback(async () => {
@@ -149,6 +151,7 @@ export default function TraineeDashboard() {
       setStats(statsData);
     } catch (error) {
       console.error('Error loading trainee stats:', error);
+      setLoadFailed(true);
     }
   }, []);
 
@@ -158,6 +161,7 @@ export default function TraineeDashboard() {
       setSessions(sessionsData.sessions || []);
     } catch (error) {
       console.error('Error loading trainee sessions:', error);
+      setLoadFailed(true);
     }
   }, []);
 
@@ -167,6 +171,7 @@ export default function TraineeDashboard() {
       setCoachingLogs(coachingData.logs || []);
     } catch (error) {
       console.error('Error loading coaching logs:', error);
+      setLoadFailed(true);
     }
   }, []);
 
@@ -181,6 +186,7 @@ export default function TraineeDashboard() {
       setAssignedSimFloorScenarios(availablePayload.scenarios || []);
     } catch (error) {
       console.error('Error loading Call Simulation report:', error);
+      setLoadFailed(true);
     }
   }, [user?.user_id]);
 
@@ -188,6 +194,7 @@ export default function TraineeDashboard() {
     if (!hasLoadedWorkspace.current) {
       setLoadingWorkspace(true);
     }
+    setLoadFailed(false);
 
     try {
       await Promise.all([
@@ -297,6 +304,10 @@ export default function TraineeDashboard() {
 
         {loadingWorkspace ? (
           <NoticeBanner tone="blue">Loading your trainee dashboard...</NoticeBanner>
+        ) : null}
+
+        {loadFailed ? (
+          <LoadErrorPanel message="Part of your dashboard could not be loaded." onRetry={() => void refreshDashboard()} />
         ) : null}
 
         {mustChangePassword ? (
@@ -424,7 +435,7 @@ export default function TraineeDashboard() {
           </SectionPanel>
         ) : null}
 
-        <div className={mustChangePassword ? 'pointer-events-none opacity-60' : 'space-y-4 lg:space-y-4'}>
+        <div inert={mustChangePassword} className={mustChangePassword ? 'opacity-60' : 'space-y-4 lg:space-y-4'}>
           {stats ? (
             <div className="dashboard-metrics-grid">
               <MetricCard

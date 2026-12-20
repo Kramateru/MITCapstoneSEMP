@@ -3,6 +3,7 @@
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { startTransition, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 
 const Award = (props: any) => <LazyIcon name="Award" {...props} />;
 const BookOpen = (props: any) => <LazyIcon name="BookOpen" {...props} />;
@@ -1543,7 +1544,7 @@ function AudioPlaybackCard({
               </div>
               <Progress value={progressValue} className="mt-3 h-2" />
               <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                <span>Signed Supabase audio stream</span>
+                <span>Lesson audio</span>
                 <span>{loadingMode === 'primary' ? 'Requesting secure playback...' : isPrimaryPlaying ? 'Live' : 'Idle'}</span>
               </div>
             </div>
@@ -1767,7 +1768,7 @@ function VideoPlaybackCard({
       </div>
 
       <div className="mt-4 space-y-2">
-        <input
+        <input aria-label="Seek"
           type="range"
           min={0}
           max={safeDuration || 0}
@@ -2090,6 +2091,7 @@ export default function MicrolearningHub() {
   const [exerciseAssessments, setExerciseAssessments] = useState<Record<string, any>>({});
   const [activeExerciseIndexes, setActiveExerciseIndexes] = useState<Record<string, number>>({});
   const [isLoadingAssignments, setIsLoadingAssignments] = useState(true);
+  const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [refreshingAssignments, setRefreshingAssignments] = useState(false);
   const [startingAssignment, setStartingAssignment] = useState(false);
@@ -2238,6 +2240,7 @@ export default function MicrolearningHub() {
   }, [apiRequest]);
 
   const loadAssignments = useCallback(async ({ preferredAssignmentId, refreshDetail = true }: LoadAssignmentsOptions = {}) => {
+    setAssignmentsError(null);
     if (!token) {
       setIsLoadingAssignments(false);
       setRefreshingAssignments(false);
@@ -2290,6 +2293,7 @@ export default function MicrolearningHub() {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to load your assignments.';
+      setAssignmentsError(message);
       toast.error(message);
     } finally {
       setIsLoadingAssignments(false);
@@ -3694,6 +3698,10 @@ export default function MicrolearningHub() {
         </CardHeader>
       </Card>
     );
+  }
+
+  if (!isLoadingAssignments && assignments.length === 0 && assignmentsError) {
+    return <LoadErrorPanel message={assignmentsError} onRetry={() => void loadAssignments()} />;
   }
 
   if (!isLoadingAssignments && assignments.length === 0) {

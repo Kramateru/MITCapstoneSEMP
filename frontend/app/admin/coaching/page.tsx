@@ -3,6 +3,7 @@
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 
 import { adminSidebarItems } from '@/app/admin/nav';
 import { DashboardLayout } from '@/app/components/DashboardLayout';
@@ -85,6 +86,7 @@ export default function AdminCoachingPage() {
   });
   const [logs, setLogs] = useState<CoachingLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const load = async () => {
@@ -125,10 +127,9 @@ export default function AdminCoachingPage() {
       setTemplate((current) => ({ ...current, ...templateData }));
       setCompliance(complianceData);
       setLogs(logsData?.logs || []);
+      setLoadError(null);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Unable to load coaching data.',
-      );
+      setLoadError(error instanceof Error ? error.message : 'Unable to load coaching data.');
       setLogs([]);
     } finally {
       setIsLoading(false);
@@ -161,7 +162,7 @@ export default function AdminCoachingPage() {
         throw new Error(data?.detail || 'Unable to save coaching configuration.');
       }
 
-      toast.success('Coaching configuration saved to the active database.');
+      toast.success('Coaching configuration saved');
       await load();
     } catch (error) {
       toast.error(
@@ -188,7 +189,7 @@ export default function AdminCoachingPage() {
                   Coaching Configuration
                 </h2>
                 <p className="mt-3 max-w-4xl text-sm leading-7 text-muted-foreground sm:text-[1.02rem]">
-                  Maintain the live coaching template, monitor acknowledgment health, and review trainer-to-trainee coaching records saved in the shared Supabase-backed certification flow.
+                  Set the coaching template, track acknowledgments, and review coaching records.
                 </p>
               </div>
             </div>
@@ -199,6 +200,8 @@ export default function AdminCoachingPage() {
             </Button>
           </div>
         </section>
+
+        {loadError ? <LoadErrorPanel message={loadError} onRetry={() => void load()} /> : null}
 
         <div className="grid gap-4 md:grid-cols-4">
           <StatCard label="Total Logs" value={compliance.total_logs} />
@@ -226,7 +229,7 @@ export default function AdminCoachingPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
-            <Input
+            <Input aria-label="Template name"
               className="h-12"
               placeholder="Template name"
               value={template.name}
@@ -234,7 +237,7 @@ export default function AdminCoachingPage() {
                 setTemplate((current) => ({ ...current, name: event.target.value }))
               }
             />
-            <Input
+            <Input aria-label="Acknowledgment window (hours)" title="Acknowledgment window (hours)"
               className="h-12"
               type="number"
               min={1}

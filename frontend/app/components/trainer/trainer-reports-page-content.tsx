@@ -318,7 +318,7 @@ export default function ReportsPage() {
     }
 
     socket.onopen = () => {
-      setLiveStatus('Live trainer report websocket connected.')
+      setLiveStatus('Live updates on')
     }
 
     socket.onclose = () => {
@@ -749,7 +749,7 @@ export default function ReportsPage() {
                   </CardHeader>
                   <CardContent>
                     {batchRows.length ? (
-                      <div className="chart-scroll-shell">
+                      <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                         <div className="chart-scroll-inner h-[320px]">
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={batchRows} margin={{ top: 28, right: 12, left: 0, bottom: 56 }}>
@@ -881,7 +881,7 @@ export default function ReportsPage() {
                     </CardHeader>
                     <CardContent>
                       {callSimulationRows.length ? (
-                        <div className="chart-scroll-shell">
+                        <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                           <div className="chart-scroll-inner h-[340px]">
                             <ResponsiveContainer width="100%" height="100%">
                               <BarChart data={callSimulationRows.slice(0, 8)} margin={{ top: 28, right: 12, left: 0, bottom: 76 }}>
@@ -1107,7 +1107,7 @@ export default function ReportsPage() {
                     </CardHeader>
                     <CardContent>
                       {moduleRows.length ? (
-                        <div className="chart-scroll-shell">
+                        <div className="chart-scroll-shell" tabIndex={0} role="region" aria-label="Chart (scroll sideways on small screens)">
                           <div className="chart-scroll-inner h-[340px]">
                             <ResponsiveContainer width="100%" height="100%">
                               <LineChart data={moduleRows} margin={{ top: 28, right: 16, left: 0, bottom: 80 }}>

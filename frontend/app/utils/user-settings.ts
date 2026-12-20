@@ -139,13 +139,50 @@ function fontSizeFromScale(scale: number): FontSizeOption {
   return 'SM';
 }
 
-function getContrastColor(hex: string) {
+function hexToRgb(hex: string): [number, number, number] {
   const normalized = hex.replace('#', '');
-  const red = Number.parseInt(normalized.slice(0, 2), 16);
-  const green = Number.parseInt(normalized.slice(2, 4), 16);
-  const blue = Number.parseInt(normalized.slice(4, 6), 16);
-  const luminance = (red * 299 + green * 587 + blue * 114) / 1000;
-  return luminance > 160 ? '#0F172A' : '#FFFFFF';
+  return [0, 2, 4].map((start) => Number.parseInt(normalized.slice(start, start + 2), 16)) as [number, number, number];
+}
+
+function relativeLuminance(hex: string) {
+  const [r, g, b] = hexToRgb(hex).map((channel) => {
+    const c = channel / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function contrastRatio(a: string, b: string) {
+  const [high, low] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+function mixHex(hex: string, target: string, amount: number) {
+  const from = hexToRgb(hex);
+  const to = hexToRgb(target);
+  return `#${from
+    .map((channel, index) => Math.round(channel + (to[index] - channel) * amount).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+const LIGHT_SURFACE = '#ffffff';
+// Lightest dark-theme card surface the primary is drawn on (measured: #15253f).
+const DARK_SURFACE = '#15253f';
+const DARK_TEXT = '#0f172a';
+
+/**
+ * The admin's brand color, nudged just enough to pass WCAG AA (4.5:1): darker in light
+ * mode so white button text and blue links read, lighter in dark mode so links read on cards.
+ */
+export function accessiblePrimary(hex: string, isDark: boolean) {
+  const surface = isDark ? DARK_SURFACE : LIGHT_SURFACE;
+  const target = isDark ? '#ffffff' : '#000000';
+  let color = hex.toLowerCase();
+  for (let step = 1; step <= 20 && contrastRatio(color, surface) < 4.5; step += 1) {
+    color = mixHex(hex, target, step * 0.04);
+  }
+  const foreground = contrastRatio(color, '#ffffff') >= contrastRatio(color, DARK_TEXT) ? '#ffffff' : DARK_TEXT;
+  return { color, foreground };
 }
 
 export function buildDefaultUserSettings(systemSettings: SystemSettingsPayload = FALLBACK_SYSTEM_SETTINGS): UserDashboardSettings {
@@ -254,7 +291,7 @@ export function applyUserSettingsToDocument(settings: UserDashboardSettings) {
   const root = document.documentElement;
   const prefersDark = typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const isDark = settings.themeMode === 'dark' || (settings.themeMode === 'default' && prefersDark);
-  const primaryForeground = getContrastColor(settings.primaryColor);
+  const { color: primaryColor, foreground: primaryForeground } = accessiblePrimary(settings.primaryColor, isDark);
   const computedFontSize = `${Math.round(16 * settings.fontScale)}px`;
 
   root.classList.toggle('dark', isDark);
@@ -263,11 +300,11 @@ export function applyUserSettingsToDocument(settings: UserDashboardSettings) {
 
   root.style.fontSize = computedFontSize;
   root.style.setProperty('--font-size', computedFontSize);
-  root.style.setProperty('--primary', settings.primaryColor);
+  root.style.setProperty('--primary', primaryColor);
   root.style.setProperty('--primary-foreground', primaryForeground);
-  root.style.setProperty('--sidebar-primary', settings.primaryColor);
+  root.style.setProperty('--sidebar-primary', primaryColor);
   root.style.setProperty('--sidebar-primary-foreground', primaryForeground);
-  root.style.setProperty('--ring', settings.primaryColor);
+  root.style.setProperty('--ring', primaryColor);
 
   root.dataset.sidebarState = deriveSidebarState(settings);
   root.dataset.layoutMode = deriveLayoutValue(settings);

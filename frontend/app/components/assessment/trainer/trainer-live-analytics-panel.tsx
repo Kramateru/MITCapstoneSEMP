@@ -166,10 +166,10 @@ export function TrainerLiveAnalyticsPanel({
           <CardHeader className="space-y-4">
             <div>
               <CardTitle>Recent Trainee Attempts</CardTitle>
-              <CardDescription>Live attempts update here through the Supabase Realtime stream.</CardDescription>
+              <CardDescription>New attempts appear here as trainees submit them.</CardDescription>
             </div>
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
-              <Input
+              <Input aria-label="Search attempts"
                 value={attemptSearch}
                 onChange={(event) => setAttemptSearch(event.target.value)}
                 placeholder="Search trainee, assessment, batch, or certificate"
@@ -178,7 +178,7 @@ export function TrainerLiveAnalyticsPanel({
                 value={attemptStatusFilter}
                 onValueChange={(value: 'all' | 'pass' | 'fail') => setAttemptStatusFilter(value)}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Attempt status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -338,7 +338,7 @@ export function TrainerLiveAnalyticsPanel({
                 <InfoTile label="Score" value={`${coachingTarget.score.toFixed(1)}%`} />
                 <InfoTile label="Status" value={coachingTarget.status.toUpperCase()} />
               </div>
-              <Textarea
+              <Textarea aria-label="Feedback for trainee"
                 value={coachingDraft.feedback}
                 onChange={(event) =>
                   setCoachingDraft((current) => ({ ...current, feedback: event.target.value }))
@@ -346,7 +346,7 @@ export function TrainerLiveAnalyticsPanel({
                 rows={4}
                 placeholder="What should the trainee keep doing or improve next?"
               />
-              <Textarea
+              <Textarea aria-label="Internal trainer note"
                 value={coachingDraft.trainerNote}
                 onChange={(event) =>
                   setCoachingDraft((current) => ({ ...current, trainerNote: event.target.value }))
@@ -354,7 +354,7 @@ export function TrainerLiveAnalyticsPanel({
                 rows={3}
                 placeholder="Internal trainer note"
               />
-              <Textarea
+              <Textarea aria-label="Action items"
                 value={coachingDraft.actionItems}
                 onChange={(event) =>
                   setCoachingDraft((current) => ({ ...current, actionItems: event.target.value }))

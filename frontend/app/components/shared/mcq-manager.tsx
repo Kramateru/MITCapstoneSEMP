@@ -591,7 +591,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
           <CardContent className="space-y-4">
             <div>
               <Label>Category Name *</Label>
-              <Input
+              <Input aria-label="Category Name"
                 value={newCategory.name}
                 onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
                 placeholder="e.g., Grammar for Customer Service"
@@ -608,7 +608,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Difficulty">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -620,7 +620,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
             </div>
             <div>
               <Label>Passing Threshold (%)</Label>
-              <Input
+              <Input aria-label="Passing Threshold (%)"
                 type="number"
                 min={90}
                 max={100}
@@ -635,7 +635,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
             </div>
             <div>
               <Label>Description</Label>
-              <Textarea
+              <Textarea aria-label="Description"
                 value={newCategory.description}
                 onChange={(e) =>
                   setNewCategory({ ...newCategory, description: e.target.value })
@@ -668,7 +668,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                 value={newQuestion.categoryId}
                 onValueChange={(value) => setNewQuestion({ ...newQuestion, categoryId: value })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Saved Category">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -683,7 +683,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
 
             <div>
               <Label>Question *</Label>
-              <Textarea
+              <Textarea aria-label="Question"
                 value={newQuestion.question}
                 onChange={(e) => setNewQuestion({ ...newQuestion, question: e.target.value })}
                 placeholder="Enter the multiple-choice question here"
@@ -698,7 +698,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                   <Badge variant="outline" className="w-8">
                     {String.fromCharCode(65 + index)}
                   </Badge>
-                  <Input
+                  <Input aria-label={`Option ${String.fromCharCode(65 + index)}`}
                     value={option}
                     onChange={(e) => {
                       const nextOptions = [...newQuestion.options];
@@ -707,7 +707,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                     }}
                     placeholder={`Option ${String.fromCharCode(65 + index)}`}
                   />
-                  <input
+                  <input aria-label={`Mark option ${String.fromCharCode(65 + index)} as correct`}
                     type="radio"
                     name="newCorrectAnswer"
                     checked={newQuestion.correctAnswer === index}
@@ -723,7 +723,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
 
             <div>
               <Label>Explanation</Label>
-              <Textarea
+              <Textarea aria-label="Explanation"
                 value={newQuestion.explanation}
                 onChange={(e) =>
                   setNewQuestion({ ...newQuestion, explanation: e.target.value })
@@ -754,7 +754,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                     <div className="space-y-3">
                       <div>
                         <Label>Category Name</Label>
-                        <Input
+                        <Input aria-label="Category Name"
                           value={editingCategory.name}
                           onChange={(e) =>
                             setEditingCategory({
@@ -775,7 +775,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                             })
                           }
                         >
-                          <SelectTrigger>
+                          <SelectTrigger aria-label="Difficulty">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -787,7 +787,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                       </div>
                       <div>
                         <Label>Passing Threshold (%)</Label>
-                        <Input
+                        <Input aria-label="Passing Threshold (%)"
                           type="number"
                           min={90}
                           max={100}
@@ -802,7 +802,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                       </div>
                       <div>
                         <Label>Description</Label>
-                        <Textarea
+                        <Textarea aria-label="Description"
                           value={editingCategory.description}
                           onChange={(e) =>
                             setEditingCategory({
@@ -965,7 +965,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                                 })
                               }
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Category">
                                 <SelectValue placeholder="Select category" />
                               </SelectTrigger>
                               <SelectContent>
@@ -979,7 +979,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                           </div>
                           <div>
                             <Label>Question</Label>
-                            <Textarea
+                            <Textarea aria-label="Question"
                               value={editingQuestion.question}
                               onChange={(e) =>
                                 setEditingQuestion({
@@ -997,7 +997,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                                 <Badge variant="outline" className="w-8">
                                   {String.fromCharCode(65 + optionIndex)}
                                 </Badge>
-                                <Input
+                                <Input aria-label={`Option ${String.fromCharCode(65 + optionIndex)}`}
                                   value={option}
                                   onChange={(e) => {
                                     const nextOptions = [...editingQuestion.options];
@@ -1026,7 +1026,7 @@ export default function MCQManager({ scope = 'owned', onDataChanged }: MCQManage
                           </div>
                           <div>
                             <Label>Explanation</Label>
-                            <Textarea
+                            <Textarea aria-label="Explanation"
                               value={editingQuestion.explanation}
                               onChange={(e) =>
                                 setEditingQuestion({

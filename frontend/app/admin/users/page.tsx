@@ -12,6 +12,7 @@ import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { apiFetch } from '@/app/utils/api';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
 
 const ChevronLeft = (props: any) => <LazyIcon name="ChevronLeft" {...props} />;
 const ChevronRight = (props: any) => <LazyIcon name="ChevronRight" {...props} />;
@@ -88,6 +89,7 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null);
@@ -124,8 +126,9 @@ export default function AdminUsersPage() {
       const payload = await apiFetch<UsersPayload>(queryUrl, { cache: 'no-store' });
       setUsers(payload.users || []);
       setTotal(payload.total || 0);
+      setLoadError(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to load users.');
+      setLoadError(error instanceof Error ? error.message : 'Unable to load users.');
     } finally {
       setLoading(false);
     }
@@ -210,7 +213,7 @@ export default function AdminUsersPage() {
                 <UserPlus className="size-5 text-primary" />
                 Create Admin or Trainer
               </CardTitle>
-              <CardDescription>New accounts are synced to Supabase Auth with a temporary password.</CardDescription>
+              <CardDescription>New accounts start with a temporary password.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-2xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800">
@@ -266,25 +269,25 @@ export default function AdminUsersPage() {
               <div className="dashboard-form-grid">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
+                  <Input aria-label="Search name or email"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search name or email"
                     className="pl-9"
                   />
                 </div>
-                <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as RoleFilter)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+                <select aria-label="Role" value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as RoleFilter)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
                   <option value="all">All roles</option>
                   <option value="admin">Admin</option>
                   <option value="trainer">Trainer</option>
                   <option value="trainee">Trainee</option>
                 </select>
-                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+                <select aria-label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
                   <option value="all">All status</option>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
-                <select value={sortBy} onChange={(event) => setSortBy(event.target.value as SortKey)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+                <select aria-label="Sort by" value={sortBy} onChange={(event) => setSortBy(event.target.value as SortKey)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
                   <option value="created_at">Created date</option>
                   <option value="name">Name</option>
                   <option value="email">Email</option>
@@ -292,7 +295,7 @@ export default function AdminUsersPage() {
                   <option value="last_login">Last login</option>
                   <option value="status">Status</option>
                 </select>
-                <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as SortOrder)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+                <select aria-label="Sort direction" value={sortOrder} onChange={(event) => setSortOrder(event.target.value as SortOrder)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
                   <option value="desc">Desc</option>
                   <option value="asc">Asc</option>
                 </select>
@@ -333,7 +336,7 @@ export default function AdminUsersPage() {
                               </div>
                             </td>
                             <td className="px-4 py-3">
-                              <select
+                              <select aria-label={`Role for ${user.full_name || user.email}`}
                                 value={user.role}
                                 disabled={savingUserId === user.id}
                                 onChange={(event) => void updateUser(user, { role: event.target.value as UserRole })}
@@ -375,6 +378,8 @@ export default function AdminUsersPage() {
                     </table>
                   </div>
                 </div>
+              ) : loadError ? (
+                <LoadErrorPanel message={loadError} onRetry={() => void loadUsers()} />
               ) : (
                 <div className="rounded-2xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">
                   No users match the current filters.

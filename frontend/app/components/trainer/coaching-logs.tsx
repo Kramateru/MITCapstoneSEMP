@@ -321,7 +321,7 @@ export default function CoachingLogsManagement() {
           <div className="flex items-center gap-3 mb-4">
             <div className="flex-1 relative">
               <Search className="size-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-              <Input
+              <Input aria-label="Search by trainee name, coaching ID, or strengths"
                 placeholder="Search by trainee name, coaching ID, or strengths..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -329,7 +329,7 @@ export default function CoachingLogsManagement() {
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Status" className="w-[180px]">
                 <Filter className="size-4 mr-2" />
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
@@ -412,7 +412,7 @@ export default function CoachingLogsManagement() {
                   value={formData.traineeId}
                   onValueChange={(val) => setFormData({ ...formData, traineeId: val })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Trainee">
                     <SelectValue placeholder="Select trainee" />
                   </SelectTrigger>
                   <SelectContent>
@@ -426,7 +426,7 @@ export default function CoachingLogsManagement() {
               </div>
               <div className="space-y-2">
                 <Label>Coaching Duration (minutes)</Label>
-                <Input
+                <Input aria-label="Coaching Duration (minutes)"
                   type="number"
                   value={formData.coachingMinutes}
                   onChange={(e) => setFormData({ ...formData, coachingMinutes: parseInt(e.target.value) || 0 })}
@@ -445,7 +445,7 @@ export default function CoachingLogsManagement() {
               <Label className="flex items-center gap-2">
                 Strengths <Badge variant="destructive" className="text-xs">Required</Badge>
               </Label>
-              <Textarea
+              <Textarea aria-label="Describe what the trainee did well"
                 placeholder="Describe what the trainee did well..."
                 value={formData.strengths}
                 onChange={(e) => setFormData({ ...formData, strengths: e.target.value })}
@@ -457,7 +457,7 @@ export default function CoachingLogsManagement() {
               <Label className="flex items-center gap-2">
                 Opportunities for Improvement <Badge variant="destructive" className="text-xs">Required</Badge>
               </Label>
-              <Textarea
+              <Textarea aria-label="Identify areas where the trainee can improve"
                 placeholder="Identify areas where the trainee can improve..."
                 value={formData.opportunities}
                 onChange={(e) => setFormData({ ...formData, opportunities: e.target.value })}
@@ -469,7 +469,7 @@ export default function CoachingLogsManagement() {
               <Label className="flex items-center gap-2">
                 Action Plan <Badge variant="destructive" className="text-xs">Required</Badge>
               </Label>
-              <Textarea
+              <Textarea aria-label="Provide clear, measurable steps"
                 placeholder="Provide clear, measurable steps..."
                 value={formData.actionPlan}
                 onChange={(e) => setFormData({ ...formData, actionPlan: e.target.value })}
@@ -481,7 +481,7 @@ export default function CoachingLogsManagement() {
               <Label className="flex items-center gap-2">
                 Target Completion Date <Badge variant="destructive" className="text-xs">Required</Badge>
               </Label>
-              <Input
+              <Input aria-label="Target completion date"
                 type="date"
                 value={formData.targetDate}
                 onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}

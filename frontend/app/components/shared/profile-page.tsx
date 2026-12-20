@@ -442,7 +442,7 @@ export function ProfilePageContent({ roleLabel }: { roleLabel: string }) {
                   <span className="font-medium">Password strength</span>
                   <span className="font-semibold">{passwordStrength.label}</span>
                 </div>
-                <Progress value={passwordStrength.value} />
+                <Progress aria-label="Password strength" value={passwordStrength.value} />
                 <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                   {[
                     ['8 characters', passwordChecks.length],

@@ -358,7 +358,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Statement</label>
-                  <textarea
+                  <textarea aria-label="Statement"
                     value={newEmpathy.statement}
                     onChange={(e) => setNewEmpathy({ ...newEmpathy, statement: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -370,7 +370,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Category</label>
-                    <select
+                    <select aria-label="Category"
                       value={newEmpathy.category}
                       onChange={(e) => setNewEmpathy({ ...newEmpathy, category: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -385,7 +385,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Language</label>
-                    <select
+                    <select aria-label="Language"
                       value={newEmpathy.language}
                       onChange={(e) => setNewEmpathy({ ...newEmpathy, language: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -445,7 +445,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Question</label>
-                  <textarea
+                  <textarea aria-label="Question"
                     value={newQuestion.question}
                     onChange={(e) => setNewQuestion({ ...newQuestion, question: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -457,7 +457,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Context</label>
-                    <select
+                    <select aria-label="Context"
                       value={newQuestion.context}
                       onChange={(e) => setNewQuestion({ ...newQuestion, context: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -471,7 +471,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Difficulty</label>
-                    <select
+                    <select aria-label="Difficulty"
                       value={newQuestion.difficulty}
                       onChange={(e) => setNewQuestion({ ...newQuestion, difficulty: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -521,7 +521,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Word</label>
-                  <input
+                  <input aria-label="Word"
                     type="text"
                     value={newWord.word}
                     onChange={(e) => setNewWord({ ...newWord, word: e.target.value })}
@@ -533,7 +533,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Reason</label>
-                    <select
+                    <select aria-label="Reason"
                       value={newWord.reason}
                       onChange={(e) => setNewWord({ ...newWord, reason: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -547,7 +547,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Severity</label>
-                    <select
+                    <select aria-label="Severity"
                       value={newWord.severity}
                       onChange={(e) => setNewWord({ ...newWord, severity: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -560,7 +560,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Replacement</label>
-                    <input
+                    <input aria-label="Replacement"
                       type="text"
                       value={newWord.replacement || ''}
                       onChange={(e) => setNewWord({ ...newWord, replacement: e.target.value })}
@@ -615,7 +615,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Keyword</label>
-                  <input
+                  <input aria-label="Keyword"
                     type="text"
                     value={newKeyword.keyword}
                     onChange={(e) => setNewKeyword({ ...newKeyword, keyword: e.target.value })}
@@ -626,7 +626,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Context/Usage</label>
-                  <textarea
+                  <textarea aria-label="Context/Usage"
                     value={newKeyword.context}
                     onChange={(e) => setNewKeyword({ ...newKeyword, context: e.target.value })}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
@@ -638,7 +638,7 @@ export default function WorkspaceEditor({ workspaceId }: { workspaceId: string }
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Importance</label>
-                    <select
+                    <select aria-label="Importance"
                       value={newKeyword.importance}
                       onChange={(e) => setNewKeyword({ ...newKeyword, importance: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"

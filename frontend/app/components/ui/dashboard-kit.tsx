@@ -247,10 +247,42 @@ export function SoftStat({
 
   return (
     <div className={cn("soft-panel px-2.5 py-2", className)}>
-      <p className="text-[0.65rem] font-bold uppercase tracking-normal text-muted-foreground">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className={cn("mt-0.5 break-words text-base font-bold tracking-normal sm:text-lg", toneStyle.accentText)}>
         {value}
       </p>
+    </div>
+  );
+}
+
+/** Shown instead of an empty state when the data request failed, so "nothing here" never hides an outage. */
+export function LoadErrorPanel({
+  message = "This data could not be loaded.",
+  onRetry,
+  className,
+}: {
+  message?: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800",
+        className,
+      )}
+    >
+      <span>{message}</span>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-medium text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 dark:bg-transparent"
+        >
+          Try again
+        </button>
+      ) : null}
     </div>
   );
 }
