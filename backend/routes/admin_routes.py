@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timedelta
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import func, or_, text
@@ -23,6 +23,7 @@ from ..default_credentials import (
     ADMIN_PASSWORD,
     DEFAULT_TRAINEE_PASSWORD,
     TRAINEE_EMAIL,
+    TRAINEE_FULL_NAME,
     TRAINEE_PASSWORD,
     TRAINER_EMAIL,
     TRAINER_PASSWORD,
@@ -67,6 +68,8 @@ from ..services.lob_catalog import (
 )
 from ..services.supabase_auth_service import SupabaseUserSyncError, sync_user_to_supabase_auth
 from ..services.audit import create_audit_log
+from ..services import recycle_bin
+from ..services.recycle_bin import record_deletion
 from ..services.pdf_generator import PerformanceReportGenerator
 from ..supabase_client import get_supabase_client
 
@@ -586,7 +589,7 @@ def _ensure_practice_session(
     session.volume_level = volume_level
     session.filler_words_detected = filler_words
     session.word_feedback = [
-        {"word": word, "score": 92, "error_type": "None", "color": "green"}
+        {"word": word, "accuracy": 92, "error_type": "None", "color": "green"}
         for word in keyword_hits
     ]
     session.assessment_data = {
@@ -977,6 +980,7 @@ async def delete_assessment_category(
 
     category.is_active = False
     category.updated_at = datetime.utcnow()
+    record_deletion(db, entity_type="assessment_category", record=category, user=current_user)
     db.commit()
 
     log_admin_action(
@@ -1524,6 +1528,7 @@ async def deactivate_lob(
         raise HTTPException(status_code=404, detail="LOB not found")
 
     lob.is_active = False
+    record_deletion(db, entity_type="lob", record=lob, user=current_user)
     db.commit()
 
     log_admin_action(
@@ -1586,7 +1591,7 @@ def _seed_sample_dataset(
         },
         {
             "email": TRAINEE_EMAIL,
-            "full_name": "Maria Cureta",
+            "full_name": TRAINEE_FULL_NAME,
             "role": UserRole.TRAINEE,
             "password": TRAINEE_PASSWORD,
             "lob": "Billing & Payments",
@@ -1834,7 +1839,7 @@ def _seed_sample_dataset(
     summary["batches_created"] += int(batch_created)
 
     for trainee in [
-        users["mcureta@fatima.edu.ph"],
+        users[TRAINEE_EMAIL],
         users["sample.trainee1@stpetervelle.edu.ph"],
         users["sample.trainee2@stpetervelle.edu.ph"],
     ]:
@@ -1866,7 +1871,7 @@ def _seed_sample_dataset(
     latest_sessions_by_email = {}
     practice_session_seeds = [
         {
-            "trainee_email": "mcureta@fatima.edu.ph",
+            "trainee_email": TRAINEE_EMAIL,
             "scenario_title": "Account Verification and Refund Inquiry",
             "transcription": "Week 6 attempt 1: I can verify the account first and confirm the best callback details before we review the refund options.",
             "overall_score": 72.4,
@@ -1883,7 +1888,7 @@ def _seed_sample_dataset(
             "transcription_confidence": 0.91,
         },
         {
-            "trainee_email": "mcureta@fatima.edu.ph",
+            "trainee_email": TRAINEE_EMAIL,
             "scenario_title": "Billing Dispute Resolution",
             "transcription": "Week 4 attempt 2: I am sorry for the duplicate charge. Let me verify the account, review the transaction, and explain the refund timeline.",
             "overall_score": 79.8,
@@ -1900,7 +1905,7 @@ def _seed_sample_dataset(
             "transcription_confidence": 0.93,
         },
         {
-            "trainee_email": "mcureta@fatima.edu.ph",
+            "trainee_email": TRAINEE_EMAIL,
             "scenario_title": "Account Verification and Refund Inquiry",
             "transcription": "Week 2 attempt 3: I verified the account details, confirmed the contact information, and explained the refund policy with the next update window.",
             "overall_score": 84.7,
@@ -1917,7 +1922,7 @@ def _seed_sample_dataset(
             "transcription_confidence": 0.95,
         },
         {
-            "trainee_email": "mcureta@fatima.edu.ph",
+            "trainee_email": TRAINEE_EMAIL,
             "scenario_title": "Billing Dispute Resolution",
             "transcription": "Week 1 attempt 4: I am sorry for the duplicate charge. Let me verify your account, review the refund request, and give you the timeline today.",
             "overall_score": 88.5,
@@ -2163,7 +2168,7 @@ def _seed_sample_dataset(
     maria_submission, submission_created = _ensure_mcq_submission(
         db,
         assessment_id=mcq_assessment.id,
-        trainee_id=users["mcureta@fatima.edu.ph"].id,
+        trainee_id=users[TRAINEE_EMAIL].id,
         answers=answers,
         score_percentage=100.0,
         is_passed=True,
@@ -2195,10 +2200,10 @@ def _seed_sample_dataset(
 
     verdict_seed_rows = [
         {
-            "trainee_email": "mcureta@fatima.edu.ph",
-            "practice_session_id": latest_sessions_by_email["mcureta@fatima.edu.ph"].id,
+            "trainee_email": TRAINEE_EMAIL,
+            "practice_session_id": latest_sessions_by_email[TRAINEE_EMAIL].id,
             "mcq_assessment_id": maria_submission.assessment_id,
-            "asr_score": latest_sessions_by_email["mcureta@fatima.edu.ph"].overall_score or 0.0,
+            "asr_score": latest_sessions_by_email[TRAINEE_EMAIL].overall_score or 0.0,
             "mcq_score": maria_submission.score_percentage or 0.0,
             "remarks": "Consistently demonstrates refund verification, empathy, and accurate next-step communication.",
             "is_competent": True,
@@ -3025,3 +3030,44 @@ async def download_batch_report_pdf(
             "Content-Disposition": f'attachment; filename="batch_report_{batch_id[:8]}_{datetime.utcnow().strftime("%Y%m%d_%H%M%S")}.pdf"',
         },
     )
+
+
+# ==================== Recently Deleted ====================
+
+
+@router.get("/recycle-bin")
+async def list_recycle_bin(
+    current_user: Any = Depends(verify_admin),
+    db: Session = Depends(get_db),
+):
+    """Items deleted in the last 30 days that can still be restored."""
+    return {"items": recycle_bin.list_deleted(db), "retention_days": recycle_bin.RETENTION_DAYS}
+
+
+@router.post("/recycle-bin/purge-expired")
+async def purge_recycle_bin(
+    request: Request,
+    current_user: Any = Depends(verify_admin),
+    db: Session = Depends(get_db),
+):
+    """Permanently remove microlearning modules deleted more than 30 days ago."""
+    try:
+        return recycle_bin.purge_expired(
+            db, user=current_user, request=request, supabase_client=get_supabase_client()
+        )
+    except Exception as exc:  # storage or DB failure mid-purge; earlier items stay purged
+        db.rollback()
+        raise HTTPException(status_code=502, detail=f"Purge stopped: {exc}") from exc
+
+
+@router.post("/recycle-bin/{log_id}/restore")
+async def restore_recycle_bin_item(
+    log_id: str,
+    request: Request,
+    current_user: Any = Depends(verify_admin),
+    db: Session = Depends(get_db),
+):
+    try:
+        return recycle_bin.restore_deleted(db, log_id=log_id, user=current_user, request=request)
+    except recycle_bin.RestoreError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -1149,7 +1149,7 @@ export default function TrainerMicrolearningStudio() {
 
   async function removeItem(moduleId: string, label: string) {
     const confirmed = window.confirm(
-      `Warning: Deleting this module will remove it from all assigned branches and erase all trainee scores/progress. This cannot be undone.\n\nDelete "${label}" now?`,
+      `Delete "${label}"? Trainees stop seeing it right away. An admin can restore it, with its assignments and progress, from Recently Deleted for 30 days.`,
     );
     if (!confirmed) {
       return;
@@ -1164,7 +1164,7 @@ export default function TrainerMicrolearningStudio() {
       setSelectedModuleIds((current) => current.filter((selectedId) => selectedId !== moduleId));
       void loadData();
       toast.success(
-        `${result.title} deleted. ${result.deleted_assignments} assignment row${result.deleted_assignments === 1 ? '' : 's'} and ${result.deleted_certificates} accomplishment row${result.deleted_certificates === 1 ? '' : 's'} were removed.`,
+        `${result.title} deleted. An admin can restore it for 30 days.`,
       );
     } catch (error) {
       toast.error(

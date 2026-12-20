@@ -55,6 +55,7 @@ from ..models_reading import ReadingModuleConfig
 from ..services.certificate_awards import sync_trainee_completion_certificates
 from ..services.trainer_learning_analytics import build_trainer_learning_insights
 from ..services.live_updates import live_update_manager
+from ..services.recycle_bin import record_deletion
 from ..services.microlearning import (
     assignment_is_current,
     ensure_module_exercises,
@@ -63,10 +64,6 @@ from ..services.microlearning import (
     refresh_assignment_progress,
     serialize_microlearning_module,
     serialize_assignment_summary,
-)
-from ..services.microlearning_delete import (
-    MicrolearningDeleteError,
-    delete_microlearning_module_and_dependencies,
 )
 from ..services.microlearning_catalog import (
     build_type_specific_exercises,
@@ -1899,8 +1896,8 @@ async def list_all_trainees_in_system(
             "email": trainee.email,
             "is_active": trainee.is_active,
             "department": trainee.department,
-            "batch": _build_batch_row(batches[0]) if batches else None,
-            "batches": [_build_batch_row(b) for b in batches],
+            "batch": _serialize_batch(batches[0]) if batches else None,
+            "batches": [_serialize_batch(b) for b in batches],
             "created_at": trainee.created_at,
         }
         trainee_rows.append(row)
@@ -2295,6 +2292,7 @@ async def delete_microlearning_topic_category(
         module.topic_category = None
 
     category.is_active = False
+    record_deletion(db, entity_type="microlearning_topic_category", record=category, user=current_user)
     db.commit()
     return {
         "status": "deleted",
@@ -2694,43 +2692,55 @@ async def delete_microlearning_module(
     current_user: Any = Depends(verify_trainer),
     db: Session = Depends(),
 ):
-    """Permanently delete a trainer-owned microlearning module and its dependent records."""
+    """Move a trainer-owned microlearning module to Recently Deleted (admin can restore it for 30 days)."""
     module = _get_trainer_microlearning_module(
         db,
         trainer_id=current_user.id,
         module_id=module_id,
     )
-    supabase_client = get_supabase_client()
+    assignments = (
+        db.query(MicrolearningAssignment)
+        .filter(MicrolearningAssignment.module_id == module.id)
+        .all()
+    )
+    impacted_trainee_ids = sorted({a.trainee_id for a in assignments if a.trainee_id})
+    impacted_batch_ids = sorted({a.batch_id for a in assignments if a.batch_id})
 
-    try:
-        delete_summary = delete_microlearning_module_and_dependencies(
-            db,
-            module=module,
-            supabase_client=supabase_client,
-        )
-    except MicrolearningDeleteError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    module.is_active = False
+    module.updated_at = datetime.utcnow()
+    record_deletion(
+        db,
+        entity_type="microlearning_module",
+        record=module,
+        user=current_user,
+        metadata={"assignment_count": len(assignments)},
+    )
+    db.commit()
+    for trainee_id in impacted_trainee_ids:
+        sync_trainee_completion_certificates(db, trainee_id)
 
-    for trainee_id in delete_summary.impacted_trainee_ids:
+    for trainee_id in impacted_trainee_ids:
         await live_update_manager.broadcast(
             f"trainee:{trainee_id}",
             {
                 "type": "microlearning_module_deleted",
-                "module_id": delete_summary.module_id,
-                "title": delete_summary.module_title,
-                "deleted_assignments": delete_summary.deleted_assignment_count,
+                "module_id": module.id,
+                "title": module.title,
+                "deleted_assignments": 0,
             },
         )
 
     return {
         "status": "deleted",
-        "module_id": delete_summary.module_id,
-        "title": delete_summary.module_title,
-        "deleted_assignments": delete_summary.deleted_assignment_count,
-        "deleted_certificates": delete_summary.deleted_certificate_count,
-        "deleted_storage_count": delete_summary.deleted_storage_count,
-        "impacted_trainee_ids": delete_summary.impacted_trainee_ids,
-        "impacted_batch_ids": delete_summary.impacted_batch_ids,
+        "module_id": module.id,
+        "title": module.title,
+        "hidden_assignments": len(assignments),
+        "deleted_assignments": 0,
+        "deleted_certificates": 0,
+        "deleted_storage_count": 0,
+        "impacted_trainee_ids": impacted_trainee_ids,
+        "impacted_batch_ids": impacted_batch_ids,
+        "restorable_days": 30,
     }
 
 
@@ -3603,6 +3613,7 @@ async def trainer_live_updates(websocket: WebSocket, token: str):
             return
 
         auth_utils.validate_current_session(db, user, token_data)
+        db.commit()  # the socket stays open for hours; don't keep the auth transaction open with it
 
         if user.role == UserRole.ADMIN:
             channel = "admins"

@@ -53,22 +53,23 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [x] Admin-only access, tamper protection, retention/export procedure (documented; purge is manual, retention period still to agree with school)
 - [ ] Optional: alerts for repeated denied actions or bursts of sensitive operations
 
-## 5. Deletion and recovery
+## 5. Deletion and recovery (done)
 
-- [ ] Decide: which records get soft delete, retention period, purge rules
-- [ ] Confirmation dialog showing what is deleted and whether it is undoable; stronger confirm for bulk/permanent
-- [ ] Soft delete + backend-enforced restore permission + admin recovery view
-- [ ] Audit-log delete and restore
-- [ ] Related data and files follow the same lifecycle
+- [x] Decided: soft delete, 30-day restore window, purge only by explicit admin action (README: Recently Deleted)
+- [x] Confirmations say what happens and that it can be restored; permanent purge has its own "cannot be undone" confirm. Call scenario delete text corrected (it archives, it never erased)
+- [x] Soft delete for users, microlearning modules (both delete routes were hard deletes), topic/assessment/MCQ categories, MCQ questions and assignments, LOBs, variations. Admin-only `/api/admin/recycle-bin` list/restore/purge-expired + Admin > Recently Deleted page
+- [x] Delete, restore, purge written to the audit trail (`record_deleted/restored/purged`); the bin reads those rows, so no schema change. `backend/tests/test_recycle_bin.py`
+- [x] Related data: module delete keeps assignments/progress hidden (restored with it); MCQ category restore brings back only the children it switched off; purge removes module assignments, accomplishments and storage files
 
-## 6. Demo mode
+## 6. Demo mode (done)
 
-- [ ] Decide: SQLite path vs separate local Supabase project
-- [ ] Decide: read-only demo vs temporary changes
-- [ ] Dedicated demo DB with synthetic data, auto-init, predictable reset; never touches production
-- [ ] Clear "Demo" label in UI
-- [ ] Mock or disable speech providers without credentials; show simulated state
-- [ ] Sample trainee, trainer, admin accounts and content (no real personal data)
+- [x] Decided: local SQLite (`backend/demo/demo.db`), changes allowed, `run-demo.cmd reset` wipes
+- [x] `run-demo.cmd`: backend 8100 + frontend 3100, auto-create + seed, all cloud keys blanked so it never reaches Supabase/Azure/Gemini/OpenAI. Browser check: all 28 sidebar pages for the 3 roles load
+- [x] "Demo" badge in sidebar; demo accounts listed on login
+- [x] Speech without keys: Windows TTS, heuristic ASR with "No live ASR provider" warning
+- [x] Fictional admin/trainer/trainee accounts (`*@spv-demo.edu.ph`) plus the existing sample dataset
+- [ ] Sample content gap: the seed has no microlearning modules and the demo trainee has no call simulation assignment
+- Fixed on the way (also real bugs on Postgres): `/api/trainer/all-trainees` NameError, `/api/assessments/sessions` order_by after limit, SSE/websocket sessions holding a transaction open, a zero-row `UPDATE` on every request that held SQLite's write lock
 
 ## 7. Database pagination
 
@@ -91,7 +92,8 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [ ] Optional: add Deepgram behind existing transcription/TTS service boundaries
 - [ ] Compare providers on real recordings: languages, voices, streaming, latency, cost, quality
 - [ ] Keep Azure pronunciation assessment unless requirements are re-validated
-- [ ] Tests for configured, unavailable, failing providers and fallback; keys server-side
+- [x] Tests for configured, unavailable, failing providers and fallback; keys server-side (`backend/tests/test_speech_fallback.py`, also scans frontend for `NEXT_PUBLIC_*` secrets)
+- Deepgram and the provider comparison: skipped by decision (tests only); comparison needs real recordings
 
 ## 10. Code structure
 
@@ -104,6 +106,6 @@ Tracks the work in `improvements.md`. Check items off as they land.
 
 ## 11. Validation
 
-- [x] One repeatable check script: `check.cmd` (pytest 45 tests, lint, tsc, build; `quick` skips build)
+- [x] One repeatable check script: `check.cmd` (pytest, lint, tsc, build; `quick` skips build)
 - [ ] Pagination/caching tests: correctness, invalidation, auth boundaries, expiry
-- [ ] Speech fallback and endpoint-compatibility tests for extractions
+- [x] Speech fallback and endpoint-compatibility tests for extractions (speech fallback tests; router registration + route-shadowing tests)

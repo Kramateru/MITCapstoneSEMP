@@ -425,7 +425,12 @@ export function DashboardLayout({
               <p className="line-clamp-2 text-sm font-medium leading-5 text-white">
                 Speech-Enabled Microlearning Platform
               </p>
-              <p className="text-xs leading-4 text-sidebar-foreground/60">{ROLE_LABEL_MAP[resolvedUserRole]}</p>
+              <p className="text-xs leading-4 text-sidebar-foreground/60">
+                {ROLE_LABEL_MAP[resolvedUserRole]}
+                {process.env.NEXT_PUBLIC_DEMO_MODE === '1' ? (
+                  <span className="ml-2 rounded-md border border-white/20 px-1.5 py-px text-[11px] font-medium text-white">Demo</span>
+                ) : null}
+              </p>
             </div>
           </div>
 

@@ -35,6 +35,7 @@ from ..services.session_service import (
     strict_single_session_enabled,
 )
 from ..services.audit import create_audit_log, snapshot_model
+from ..services.recycle_bin import record_deletion
 from ..supabase_client import get_supabase_client
 from ..schemas import (
     ChangePasswordRequest,
@@ -771,6 +772,7 @@ async def delete_user(
     old_data = _audit_user_snapshot(user)
     # Soft delete
     user.is_active = False
+    record_deletion(db, entity_type="user", record=user, user=current_user, request=request)
     db.commit()
     db.refresh(user)
 

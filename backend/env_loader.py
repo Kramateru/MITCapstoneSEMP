@@ -66,7 +66,37 @@ def load_backend_environment() -> None:
         if env_path.exists():
             load_dotenv(dotenv_path=env_path, override=False)
 
+    if is_demo_mode():
+        _apply_demo_environment(backend_dir)
+        return
+
     _apply_env_aliases()
+
+
+# Any env var whose name contains one of these points at a real external service.
+_DEMO_CLEARED_MARKERS = ("SUPABASE", "AZURE_", "GEMINI", "GOOGLE_", "OPENAI_")
+
+
+def is_demo_mode() -> bool:
+    return normalize_env_value(os.getenv("DEMO_MODE")).lower() in {"1", "true", "yes", "on"}
+
+
+def demo_database_path(backend_dir: Path | None = None) -> Path:
+    return (backend_dir or Path(__file__).resolve().parent) / "demo" / "demo.db"
+
+
+def _apply_demo_environment(backend_dir: Path) -> None:
+    """Point the backend at a local SQLite file and blank every external-service credential,
+    so a demo can never read or write the production Supabase project or call paid APIs."""
+    for key in list(os.environ):
+        if key == "DATABASE_URL" or any(marker in key for marker in _DEMO_CLEARED_MARKERS):
+            os.environ[key] = ""
+    db_path = demo_database_path(backend_dir)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    os.environ["DATABASE_URL"] = f"sqlite:///{db_path.as_posix()}"
+    os.environ.setdefault("SECRET_KEY", "demo-only-secret-key-not-for-production")
+    os.environ["SINGLE_SESSION_MODE"] = "replace"  # a new demo login takes over instead of being blocked
+    os.environ["ALLOW_LOCAL_MEDIA_FALLBACK"] = "1"
 
 
 def use_local_sqlite() -> bool:
@@ -81,7 +111,9 @@ def use_local_sqlite() -> bool:
 
 
 def resolve_database_url() -> str:
-    """Resolve the Supabase Postgres database URL for the live runtime."""
+    """Resolve the Supabase Postgres database URL for the live runtime (or the demo SQLite file)."""
+    if is_demo_mode():
+        return os.environ["DATABASE_URL"]
     use_local_sqlite()
 
     database_url = os.getenv("DATABASE_URL")

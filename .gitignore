@@ -17,3 +17,6 @@ Thumbs.db
 runtime-logs/
 .runlogs/
 .vscode/
+
+# Demo mode SQLite database (run-demo.cmd)
+backend/demo/

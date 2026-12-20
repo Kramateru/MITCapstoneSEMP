@@ -22,6 +22,7 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from backend.env_loader import is_demo_mode
 from backend.models import User, UserRole
 from backend.services.notifications import notify_assessment_completion
 
@@ -904,6 +905,8 @@ def _ensure_assignment_workspace_schema(db: Session) -> None:
     dialect_name = getattr(getattr(db, "bind", None), "dialect", None)
     dialect_name = str(getattr(dialect_name, "name", "") or "").lower()
 
+    if dialect_name == "sqlite" and is_demo_mode():
+        return  # demo_assessment_schema.sql already has these columns
     if dialect_name and dialect_name != "postgresql":
         raise RuntimeError("Assessment workspaces require the Supabase PostgreSQL database.")
 

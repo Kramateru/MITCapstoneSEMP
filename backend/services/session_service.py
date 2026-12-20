@@ -112,6 +112,11 @@ def expire_stale_sessions(db: Session, user_id: Optional[str] = None) -> int:
     if user_id:
         query = query.filter(UserSession.user_id == user_id)
 
+    # Read first: an UPDATE opens a write transaction even when it matches nothing, and on
+    # SQLite (demo mode) that write lock is held for the rest of the request.
+    if query.first() is None:
+        return 0
+
     expired_count = query.update(
         {
             UserSession.is_active: False,
