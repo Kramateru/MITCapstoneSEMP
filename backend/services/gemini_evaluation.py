@@ -293,7 +293,7 @@ Provide specific, actionable coaching tips that will help the trainee improve.""
             response = self.client.models.generate_content(
                 model="gemini-2.0-flash",
                 contents=prompt_text,
-                config=types.GenerateContentConfig(
+                config=_genai_types.GenerateContentConfig(  # loaded by _ensure_genai() before self.client exists
                     temperature=0.2,
                     response_mime_type="application/json",
                     system_instruction=self._get_microlearning_open_response_instruction(max_points=max_points),
@@ -403,7 +403,7 @@ Provide specific, actionable coaching tips that will help the trainee improve.""
             response = self.client.models.generate_content(
                 model="gemini-2.0-flash",
                 contents=prompt,
-                config=types.GenerateContentConfig(
+                config=_genai_types.GenerateContentConfig(
                     temperature=0.2,
                     response_mime_type="application/json",
                     system_instruction=self._get_microlearning_assignment_summary_instruction(),

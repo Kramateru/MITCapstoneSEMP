@@ -12,8 +12,8 @@ if not exist "%PY%" (
   exit /b 1
 )
 
-"%PY%" -c "import pytest" 2>nul || (
-  echo [check] Installing pytest into backend\venv...
+"%PY%" -c "import pytest, pyflakes" 2>nul || (
+  echo [check] Installing pytest and pyflakes into backend\venv...
   "%PY%" -m pip install -q -r "%ROOT%backend\requirements-dev.txt" || exit /b 1
 )
 

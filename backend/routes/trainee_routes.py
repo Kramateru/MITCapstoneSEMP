@@ -37,6 +37,10 @@ from ..services.certificate_awards import (
     sync_trainee_completion_certificates,
 )
 from ..services.microlearning import (
+    _build_microlearning_audio_attempt,
+    _normalized_percentage_from_points,
+    _build_microlearning_audio_attempt,
+    _normalized_percentage_from_points,
     advance_flashcard_assignment_runtime,
     assignment_is_current,
     ensure_assignment_result_summary,

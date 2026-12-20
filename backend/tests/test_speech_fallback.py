@@ -82,3 +82,21 @@ def test_provider_keys_are_never_exposed_to_the_browser():
     for path in list((frontend / "app").rglob("*.ts*")) + [frontend / "next.config.ts"]:
         offenders += [f"{path.name}: {m.group(0)}" for m in secret.finditer(path.read_text(encoding="utf-8", errors="ignore"))]
     assert not offenders, offenders
+
+
+def test_whisper_provider_builds_its_client(monkeypatch):
+    # transcribe() used to call an undefined `OpenAI` name, so Whisper always failed over silently.
+    from types import SimpleNamespace
+
+    from backend.services import speech_assessment
+
+    class FakeOpenAI:
+        def __init__(self, api_key):
+            self.audio = SimpleNamespace(transcriptions=SimpleNamespace(
+                create=lambda **kw: SimpleNamespace(text="hello there", words=[], language="en", duration=1.0)))
+
+    monkeypatch.setattr(speech_assessment, "_ensure_openai", lambda: FakeOpenAI)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    result = speech_assessment.OpenAIWhisperProvider().transcribe(
+        audio_bytes=AUDIO, filename="a.webm", mime_type="audio/webm", language_hint="en", prompt="")
+    assert (result.provider, result.transcript) == ("openai_whisper", "hello there")

@@ -279,7 +279,7 @@ class OpenAIWhisperProvider:
         if not self.is_available():
             raise RuntimeError("OpenAI transcription is not configured")
 
-        client = OpenAI(api_key=self.api_key)
+        client = _ensure_openai()(api_key=self.api_key)  # is_available() above confirmed the SDK loads
         audio_file = io.BytesIO(audio_bytes)
         audio_file.name = filename or "practice-attempt.webm"
 
