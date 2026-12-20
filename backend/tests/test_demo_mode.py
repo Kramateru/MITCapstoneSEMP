@@ -17,6 +17,7 @@ def test_demo_environment_blanks_external_services_and_uses_sqlite(monkeypatch, 
         "GEMINI_API_KEY": "gemini",
         "GOOGLE_SPEECH_API_KEY": "google",
         "OPENAI_API_KEY": "openai",
+        "DEEPGRAM_API_KEY": "deepgram",
         "FRONTEND_URL": "http://127.0.0.1:3000",
     }.items():
         os.environ[key] = value
@@ -24,7 +25,7 @@ def test_demo_environment_blanks_external_services_and_uses_sqlite(monkeypatch, 
     env_loader._apply_demo_environment(tmp_path)
 
     for key in ("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "AZURE_SPEECH_KEY", "GEMINI_API_KEY",
-                "GOOGLE_SPEECH_API_KEY", "OPENAI_API_KEY"):
+                "GOOGLE_SPEECH_API_KEY", "OPENAI_API_KEY", "DEEPGRAM_API_KEY"):
         assert os.environ[key] == "", key
     assert os.environ["DATABASE_URL"] == f"sqlite:///{(tmp_path / 'demo' / 'demo.db').as_posix()}"
     assert os.environ["FRONTEND_URL"] == "http://127.0.0.1:3000"  # unrelated settings are kept

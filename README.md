@@ -66,6 +66,7 @@ Backend service:
 - `BACKEND_URL`
 - `FRONTEND_URL`
 - `ENABLE_LOCAL_TTS=1`
+- `DEEPGRAM_API_KEY` (optional): Deepgram speech-to-text. When set it is tried first; if it fails, the next configured provider (Google, then OpenAI Whisper) is used. `DEEPGRAM_MODEL` defaults to `nova-3`
 
 Frontend service:
 

@@ -51,6 +51,9 @@ services:
       - key: OPENAI_API_KEY
         sync: false
         optional: true
+      - key: DEEPGRAM_API_KEY
+        sync: false
+        optional: true
       - key: ENABLE_LOCAL_TTS
         value: "0"
       - key: ALLOW_LOCAL_MEDIA_FALLBACK

@@ -13,6 +13,7 @@ import os
 from dataclasses import dataclass
 from typing import Optional
 
+from .deepgram_asr import is_deepgram_configured, transcribe_with_deepgram
 from ..config_validation import normalize_env_value
 
 logger = logging.getLogger(__name__)
@@ -72,7 +73,7 @@ class TranscriptionResult:
     """Result of audio transcription"""
     text: str
     confidence: float  # 0.0 to 1.0
-    provider: str  # "google", "whisper", "vosk"
+    provider: str  # "deepgram", "google", "whisper", "vosk"
     language_code: str
     words: Optional[list] = None  # Word-level timestamps if available
     duration_seconds: Optional[float] = None
@@ -124,15 +125,13 @@ class SpeechToTextService:
 
     def is_available(self) -> bool:
         """Check if any transcription provider is available"""
-        return bool(
-            self.google_client 
-            or self.openai_client 
-            or (self.vosk_model and self.vosk_recognizer)
-        )
+        return bool(self.get_available_providers())
 
     def get_available_providers(self) -> list[str]:
         """Get list of available transcription providers"""
         providers = []
+        if is_deepgram_configured():
+            providers.append("deepgram")
         if self.google_client:
             providers.append("google")
         if self.openai_client:
@@ -190,17 +189,23 @@ class SpeechToTextService:
         Args:
             audio_bytes: Raw audio file bytes
             language_code: Language code (e.g., "en-US", "en-GB")
-            provider: Force specific provider ("google", "whisper", "vosk") or None for auto
+            provider: Force specific provider ("deepgram", "google", "whisper", "vosk") or None for auto
             mime_type: MIME type of audio (for provider detection)
         
         Returns:
             TranscriptionResult with text, confidence, and metadata
         """
-        # Auto-select provider if not specified
         if not provider:
-            provider = self._select_provider(mime_type)
-        
-        if provider == "google":
+            # Auto: try each configured provider in order until one returns a transcript.
+            for candidate in self.get_available_providers():
+                result = self.transcribe(audio_bytes, language_code, candidate, mime_type)
+                if result:
+                    return result
+            return None
+
+        if provider == "deepgram":
+            return self._transcribe_deepgram(audio_bytes, language_code, mime_type)
+        elif provider == "google":
             return self._transcribe_google(audio_bytes, language_code, mime_type)
         elif provider == "whisper":
             return self._transcribe_whisper(audio_bytes, language_code)
@@ -210,15 +215,23 @@ class SpeechToTextService:
             logger.error(f"Unknown or unavailable provider: {provider}")
             return None
 
-    def _select_provider(self, mime_type: str) -> str:
-        """Select best available provider"""
-        if self.google_client:
-            return "google"
-        if self.openai_client:
-            return "whisper"
-        if self.vosk_model:
-            return "vosk"
-        return "vosk"  # Fallback (will fail gracefully)
+    def _transcribe_deepgram(
+        self, audio_bytes: bytes, language_code: str, mime_type: str
+    ) -> Optional[TranscriptionResult]:
+        """Transcribe using Deepgram (DEEPGRAM_API_KEY)."""
+        try:
+            result = transcribe_with_deepgram(audio_bytes, mime_type=mime_type, language=language_code)
+        except Exception as e:
+            logger.error(f"Deepgram transcription failed: {e}")
+            return None
+        return TranscriptionResult(
+            text=result["transcript"],
+            confidence=result["confidence"],
+            provider="deepgram",
+            language_code=language_code,
+            words=result["words"] or None,
+            duration_seconds=result["duration"],
+        )
 
     def _transcribe_google(
         self, 

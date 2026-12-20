@@ -16,6 +16,8 @@ from typing import Any, Optional, Protocol
 
 import requests
 
+from .deepgram_asr import is_deepgram_configured, transcribe_with_deepgram
+
 # Lazy-load OpenAI SDK when required
 _openai = None
 
@@ -225,6 +227,32 @@ def _detect_disfluencies(original_transcript: str, actual_tokens: list[str]) -> 
         "stutter_count": len(stutter_matches),
         "hesitation_count": len(filler_hits) + len(stutter_matches),
     }
+
+
+class DeepgramProvider:
+    name = "deepgram"
+
+    def is_available(self) -> bool:
+        return is_deepgram_configured()
+
+    def transcribe(
+        self,
+        *,
+        audio_bytes: bytes,
+        filename: str,
+        mime_type: str,
+        language_hint: str,
+        prompt: str,
+        fallback_text: Optional[str] = None,
+    ) -> ASRResult:
+        result = transcribe_with_deepgram(audio_bytes, mime_type=mime_type, language=language_hint)
+        return ASRResult(
+            transcript=result["transcript"],
+            confidence=result["confidence"],
+            provider=self.name,
+            words=[ASRWord(word=w["word"], start=w["start"], end=w["end"]) for w in result["words"]],
+            metadata={"language": language_hint, "duration": result["duration"], "mime_type": mime_type, "model": result["model"]},
+        )
 
 
 class OpenAIWhisperProvider:
@@ -448,6 +476,7 @@ class SpeechAssessmentService:
 
     def __init__(self, *, include_heuristic_fallback: bool = True) -> None:
         self.providers: list[ASRProvider] = [
+            DeepgramProvider(),  # first: only used when DEEPGRAM_API_KEY is set
             GoogleSpeechProvider(),
             OpenAIWhisperProvider(),
         ]

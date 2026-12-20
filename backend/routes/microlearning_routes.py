@@ -1396,7 +1396,7 @@ async def transcribe_audio(
     if not speech_to_text_service.is_available():
         raise HTTPException(
             status_code=503,
-            detail="Speech-to-text service not available. Configure Google Speech API key or OpenAI API key.",
+            detail="Speech-to-text service not available. Configure a Deepgram, Google Speech or OpenAI API key.",
         )
 
     providers = speech_to_text_service.get_available_providers()

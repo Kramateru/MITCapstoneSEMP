@@ -77,7 +77,7 @@ def test_heuristic_fallback_returns_empty_transcript_for_silence():
 def test_provider_keys_are_never_exposed_to_the_browser():
     # NEXT_PUBLIC_* values are compiled into the client bundle, so no secret may use that prefix.
     frontend = Path(__file__).resolve().parents[2] / "frontend"
-    secret = re.compile(r"NEXT_PUBLIC_\w*(SERVICE_ROLE|SECRET|AZURE|GEMINI|OPENAI|GOOGLE|SPEECH)\w*")
+    secret = re.compile(r"NEXT_PUBLIC_\w*(SERVICE_ROLE|SECRET|AZURE|GEMINI|OPENAI|GOOGLE|SPEECH|DEEPGRAM)\w*")
     offenders = []
     for path in list((frontend / "app").rglob("*.ts*")) + [frontend / "next.config.ts"]:
         offenders += [f"{path.name}: {m.group(0)}" for m in secret.finditer(path.read_text(encoding="utf-8", errors="ignore"))]

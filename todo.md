@@ -82,7 +82,8 @@ Tracks the work in `improvements.md`. Check items off as they land.
 ## 8. Caching
 
 - [x] Baseline: trainer bootstrap 13 queries ~2.7-3.3 s, trainee dashboard 10 queries ~2.1 s from this PC. `select 1` = 220 ms: cost is distance to Supabase `us-east-1`, not query count or load
-- [ ] Short-TTL cache: skipped for now. Polling is 45-60 s per tab, so a short TTL would rarely hit. Bigger win: run Render in `virginia` (same region as Supabase), needs a new Render service
+- [ ] Short-TTL cache: skipped. Polling is 45-60 s per tab, so a short TTL would rarely hit
+- [~] Decided 2026-12-21: everything in Asia. Render services set to `singapore` in `render.yaml`. Still to do: move Supabase from `us-east-1` to `ap-southeast-1` (Singapore) - needs a new Supabase project and a data migration; until then each query from Singapore still crosses the Pacific
 - [ ] Cache keys include user/tenant, filters, sort, page; never share permission-dependent responses
 - [ ] Conditional revalidation (updated_at / version) for rarely changing data
 - [x] Images: uploads go to Supabase Storage (signed URLs); DB `file_bytes` copy is only a fallback, now served `private, max-age=31536000, immutable` (insert-only, id = version); proxy keeps it
@@ -90,11 +91,11 @@ Tracks the work in `improvements.md`. Check items off as they land.
 
 ## 9. Speech providers
 
-- [ ] Optional: add Deepgram behind existing transcription/TTS service boundaries
+- [x] Deepgram speech-to-text behind both transcription services (`services/deepgram_asr.py`): call simulation (`SpeechAssessmentService`) and microlearning/reading (`SpeechToTextService`). Used first when `DEEPGRAM_API_KEY` is set; on failure the next provider runs (`SpeechToTextService` auto mode now falls through instead of stopping at its first pick). No keyterm prompting (would inflate keyword scores). Demo mode blanks the key. `backend/tests/test_deepgram_asr.py`. Not yet tried against the live API (no key). TTS unchanged
 - [ ] Compare providers on real recordings: languages, voices, streaming, latency, cost, quality
-- [ ] Keep Azure pronunciation assessment unless requirements are re-validated
+- [x] Keep Azure pronunciation assessment (decided; Deepgram has no pronunciation scoring)
 - [x] Tests for configured, unavailable, failing providers and fallback; keys server-side (`backend/tests/test_speech_fallback.py`, also scans frontend for `NEXT_PUBLIC_*` secrets)
-- Deepgram and the provider comparison: skipped by decision (tests only); comparison needs real recordings
+- Provider comparison still needs real recordings
 
 ## 10. Code structure
 

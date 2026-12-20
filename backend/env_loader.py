@@ -74,7 +74,7 @@ def load_backend_environment() -> None:
 
 
 # Any env var whose name contains one of these points at a real external service.
-_DEMO_CLEARED_MARKERS = ("SUPABASE", "AZURE_", "GEMINI", "GOOGLE_", "OPENAI_")
+_DEMO_CLEARED_MARKERS = ("SUPABASE", "AZURE_", "GEMINI", "GOOGLE_", "OPENAI_", "DEEPGRAM")
 
 
 def is_demo_mode() -> bool:
