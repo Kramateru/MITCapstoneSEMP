@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 from .database import SessionLocal
 from .models import Batch, PracticeSession, Scenario, User, UserRole
-from .routes.admin_routes import _ensure_practice_session
+from .services.sample_dataset import _ensure_practice_session
 
 TARGET_BATCH_NAME = "WAVE1 - BATCH 1"
 TARGET_TRAINER_EMAIL = "trainer@stpetervelle.edu.ph"

@@ -17,7 +17,7 @@ from sqlalchemy import inspect, text
 from .database import Base, SessionLocal, engine
 from .default_credentials import TRAINER_EMAIL, TRAINER_PASSWORD
 from .models import User, UserRole
-from .routes.admin_routes import _ensure_user
+from .services.sample_dataset import _ensure_user
 from .seed_supabase import _ensure_certification_schema
 from .services.microlearning_catalog import seed_bpo_microlearning_library
 

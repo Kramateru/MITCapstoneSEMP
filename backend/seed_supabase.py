@@ -11,7 +11,7 @@ from sqlalchemy import inspect, text
 from .database import Base, SessionLocal, engine
 from .default_credentials import ADMIN_EMAIL, ADMIN_PASSWORD
 from .models import Batch, CoachingLog, Course, MCQAssessment, MCQCategory, User, UserRole, Workspace
-from .routes.admin_routes import _ensure_user, _seed_sample_dataset
+from .services.sample_dataset import _ensure_user, _seed_sample_dataset
 from .services.mcq_samples import ensure_trainer_language_assessment_samples
 from .services.workspace_seed import seed_workspace_library
 
