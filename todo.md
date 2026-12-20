@@ -95,12 +95,12 @@ Tracks the work in `improvements.md`. Check items off as they land.
 
 ## 10. Code structure
 
-- [ ] Split `backend/routes/call_simulation_routes.py` (~9,600 lines) by capability, one group at a time
+- [~] Split `backend/routes/call_simulation_routes.py`: route groups moved to `call_simulation_{scenario,setup,session,reporting}_routes.py` (10,659 -> 5,417 lines, all on the same router; routes/OpenAPI/order verified identical). Still open: the ~5,400 lines of shared helpers
 - [ ] Split `backend/routes/admin_routes.py` (~2,700 lines)
 - [ ] Slim `backend/main.py` (~2,300 lines) to app setup
 - [ ] Move reusable workflows from route handlers into services
 - [ ] Shared API contract types between Next.js routes and backend
-- [ ] Move/add focused tests with each extraction
+- [~] Move/add focused tests with each extraction (router registration + route-shadowing tests; the shadowing test found and fixed `DELETE /scenarios/sync` being captured by `/scenarios/{scenario_id}`)
 
 ## 11. Validation
 

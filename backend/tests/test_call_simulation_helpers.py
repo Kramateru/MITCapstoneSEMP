@@ -58,3 +58,26 @@ def test_trainer_verdict_status_accepts_business_aliases():
     assert call_simulation_routes.normalize_trainer_verdict_status("retake_required") == "retake"
     assert call_simulation_routes.normalize_trainer_verdict_status("not_competent") == "retake"
     assert call_simulation_routes.normalize_trainer_verdict_status("pending") == "pending"
+
+
+def test_split_route_modules_still_register_on_shared_router():
+    paths = [route.path.removeprefix("/api/call-simulation") for route in call_simulation_routes.router.routes]
+    assert len(paths) == 52
+    # one path from each split module, in original registration order
+    expected_order = ["/scenarios/{scenario_id}/speech", "/scenarios/sync", "/kpi-config", "/start", "/reports/trainee/{trainee_id}"]
+    positions = [paths.index(path) for path in expected_order]
+    assert positions == sorted(positions)
+
+
+def test_no_call_simulation_route_is_shadowed_by_an_earlier_param_route():
+    import re
+
+    from starlette.routing import Match
+
+    routes = call_simulation_routes.router.routes
+    for index, route in enumerate(routes):
+        concrete_path = re.sub(r"\{[^}]+\}", "x1", route.path)
+        for method in route.methods - {"HEAD"}:
+            scope = {"type": "http", "path": concrete_path, "method": method, "root_path": ""}
+            earlier = [r.path for r in routes[:index] if r.matches(scope)[0] == Match.FULL]
+            assert not earlier, f"{method} {route.path} is captured by {earlier[0]}"
