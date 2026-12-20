@@ -6,6 +6,7 @@ which imports this module at its end, so route order and URLs are unchanged.
 
 from __future__ import annotations
 
+from ..services.recycle_bin import record_deletion
 from .call_simulation_routes import (  # noqa: F401
     Any,
     BatchKPIConfig,
@@ -179,6 +180,7 @@ async def delete_variation(
 
     _get_accessible_scenario(db, current_user, variation.scenario_id)
     variation.is_active = False
+    record_deletion(db, entity_type="scenario_variation", record=variation, user=current_user)
     db.commit()
     return SuccessResponse(message="Variation archived successfully")
 

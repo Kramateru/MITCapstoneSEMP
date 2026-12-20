@@ -2085,6 +2085,7 @@ async def trainee_live_updates(websocket: WebSocket, token: str):
             return
 
         auth_utils.validate_current_session(db, user, token_data)
+        db.commit()  # the socket stays open for hours; don't keep the auth transaction open with it
 
         channel = f"trainee:{user.id}"
         await live_update_manager.connect(channel, websocket)

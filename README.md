@@ -209,6 +209,30 @@ Retention and export procedure (manual, no automatic purge):
    ```
 3. Pick the retention period with the school before purging. The one year above is only an example.
 
+## Recently Deleted
+
+Deletes are soft: the record is marked inactive and hidden, nothing is erased. This covers users, microlearning modules, topic categories, assessment categories, lines of business, MCQ categories, questions and assigned assessments, and call scenario variations.
+
+- Admin > Recently Deleted lists everything deleted in the last 30 days, with who deleted it. Restore puts it back as it was. An MCQ category brings back only the questions and assessments that its delete switched off.
+- Each delete and restore is an audit row (`record_deleted`, `record_restored`). The list is read from those rows, so keep at least 30 days of audit history when purging.
+- After 30 days an item leaves the list and stays inactive. "Remove expired modules" permanently deletes expired microlearning modules with their assignments, accomplishments and storage files (`record_purged`). It runs only when an admin clicks it.
+- Deleting a call scenario unpublishes and archives it. Archived scenarios are not in this list.
+
+## Demo Mode
+
+`run-demo.cmd` starts a self-contained demo for presentations. Backend: `http://127.0.0.1:8100`. Frontend: `http://127.0.0.1:3100`.
+
+- Data lives in a local SQLite file, `backend/demo/demo.db` (gitignored), created and seeded with sample data on first start. It never connects to Supabase, Azure, Gemini, Google or OpenAI: those variables are blanked in demo mode.
+- Changes are allowed and kept until you run `run-demo.cmd reset`, which deletes the file.
+- Speech: text to speech uses the local Windows voice. Transcription falls back to an offline heuristic, and its results carry a "No live ASR provider" warning.
+- The login page lists the demo accounts, and the sidebar shows a "Demo" badge.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@spv-demo.edu.ph` | `DemoAdmin2026` |
+| Trainer | `trainer@spv-demo.edu.ph` | `DemoTrainer2026` |
+| Trainee | `trainee@spv-demo.edu.ph` | `DemoTrainee2026` |
+
 ## Default Accounts
 
 | Role | Email | Password |

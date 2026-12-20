@@ -5214,7 +5214,7 @@ export default function TrainerSimFloorPage() {
           <DialogHeader>
             <DialogTitle>Delete Call Scenario</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete "{deleteScenarioTitle}"? This permanently removes the call module.
+              Are you sure you want to delete "{deleteScenarioTitle}"? It is unpublished and removed from batches and assignments. Its script, variations and past results are kept.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

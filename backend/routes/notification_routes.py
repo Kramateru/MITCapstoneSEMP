@@ -894,6 +894,9 @@ async def stream_notifications(
 ):
     bearer_token = authorization or (f"Bearer {token}" if token else None)
     current_user = await auth_utils.get_current_user(bearer_token, db)
+    # End the auth transaction now: this session lives as long as the stream, and an open
+    # transaction would pin a Postgres connection (or hold SQLite's only write lock) indefinitely.
+    db.commit()
 
     async def event_stream():
         last_marker = ""
@@ -953,7 +956,7 @@ async def stream_notifications(
                 else:
                     yield ": keep-alive\n\n"
 
-                db.expire_all()
+                db.commit()  # ends the read transaction and expires cached rows for the next poll
                 await asyncio.sleep(5)
         except asyncio.CancelledError:
             return

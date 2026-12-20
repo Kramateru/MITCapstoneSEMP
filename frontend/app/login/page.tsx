@@ -273,6 +273,17 @@ export default function LoginPage() {
                 </h2>
               </div>
 
+              {process.env.NEXT_PUBLIC_DEMO_MODE === '1' ? (
+                <div className="mt-5 rounded-[22px] border border-border bg-muted px-4 py-3 text-sm text-foreground">
+                  <p className="font-medium">Demo mode: sample data only, changes reset with run-demo.cmd reset</p>
+                  <ul className="mt-2 space-y-1 font-mono text-xs text-muted-foreground">
+                    <li>admin@spv-demo.edu.ph / DemoAdmin2026</li>
+                    <li>trainer@spv-demo.edu.ph / DemoTrainer2026</li>
+                    <li>trainee@spv-demo.edu.ph / DemoTrainee2026</li>
+                  </ul>
+                </div>
+              ) : null}
+
               {showProviderWarning ? (
                 <div className="mt-5 rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                   <div className="flex items-start gap-3">

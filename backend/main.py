@@ -1,10 +1,12 @@
 import asyncio
+import contextvars
 import json
 import logging
 import os
 import sys
 from time import perf_counter
 from contextlib import asynccontextmanager
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from typing import Optional
@@ -180,6 +182,9 @@ MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 def validate_environment():
     """Validate all required environment variables exist and are properly configured."""
+    if is_demo_mode():
+        logger.info("Demo mode: local SQLite database, Supabase and speech providers disabled.")
+        return
     required = {
         'SECRET_KEY': 'JWT signing key (must be >= 32 characters, not default)',
         'BACKEND_URL': 'Backend public URL for CORS',
@@ -333,6 +338,7 @@ except Exception as exc:
     reading_assessment_routes = None
     logger.exception("Reading assessment routes are disabled because they failed to import: %s", exc)
 from backend.database import Base, engine, SessionLocal
+from backend.env_loader import is_demo_mode
 from backend.services.audit import (
     current_request_id,
     resolve_request_id,
@@ -365,6 +371,9 @@ async def lifespan(app: FastAPI):
         if strict_mode:
             logger.error("STRICT_ENV_VALIDATION is enabled; aborting startup due to validation error.")
             raise
+
+    if is_demo_mode():
+        initialize_demo_database()
 
     if STARTUP_DATABASE_REACHABLE:
         ensure_admin_user()
@@ -519,12 +528,18 @@ async def audit_request_middleware(request: Request, call_next):
             return response
         finally:
             duration_ms = (perf_counter() - started_at) * 1000
-            write_request_audit_log(
+            audit_kwargs = dict(
                 request=request,
                 http_status=http_status,
                 duration_ms=duration_ms,
                 request_body=request_body,
             )
+            if engine.dialect.name == "sqlite":
+                # Demo SQLite has one writer: let the request's own session close first.
+                loop = asyncio.get_running_loop()
+                loop.run_in_executor(None, contextvars.copy_context().run, partial(write_request_audit_log, **audit_kwargs))
+            else:
+                write_request_audit_log(**audit_kwargs)
     finally:
         current_request_id.reset(context_token)
 
@@ -2066,6 +2081,30 @@ app.add_middleware(
 app.mount("/media", StaticFiles(directory=str(MEDIA_ROOT)), name="media")
 
 # Ensure admin user exists
+def initialize_demo_database() -> None:
+    """Demo mode: create the SQLite schema and seed fictional sample data on first start."""
+    from backend.models import User
+    from backend.seed_supabase import seed
+
+    Base.metadata.create_all(bind=engine)
+    schema_sql = (Path(__file__).resolve().parent / "demo_assessment_schema.sql").read_text(encoding="utf-8")
+    raw_connection = engine.raw_connection()
+    try:
+        raw_connection.executescript(schema_sql)  # raw-SQL assessment tables + views
+    finally:
+        raw_connection.close()
+    db = SessionLocal()
+    try:
+        has_users = db.query(User.id).first() is not None
+    finally:
+        db.close()
+    if has_users:
+        logger.info("Demo database already seeded: %s", engine.url.database)
+        return
+    seed()
+    logger.info("Demo database created and seeded: %s", engine.url.database)
+
+
 def ensure_admin_user():
     from backend.database import SessionLocal
     from backend.models import User, UserRole

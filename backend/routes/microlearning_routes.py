@@ -33,6 +33,7 @@ from ..models import (
 from ..models_reading import ReadingModuleConfig
 from ..schemas import SuccessResponse
 from ..supabase_client import get_supabase_client
+from ..services.recycle_bin import record_deletion
 from ..services.audio_transcription import speech_to_text_service
 from ..services.audio_tts import text_to_speech_service
 from ..services.audit import create_audit_log
@@ -866,7 +867,12 @@ async def list_modules(
     current_user = await auth_utils.get_current_user(authorization, db)
     require_trainer(current_user)
 
-    modules = db.query(MicrolearningModule).order_by(MicrolearningModule.created_at.desc()).all()
+    modules = (
+        db.query(MicrolearningModule)
+        .filter(MicrolearningModule.is_active == True)
+        .order_by(MicrolearningModule.created_at.desc())
+        .all()
+    )
     result = []
     for m in modules:
         result.append({
@@ -990,7 +996,10 @@ async def delete_module(module_id: str, authorization: Optional[str] = Header(No
     if not module:
         raise HTTPException(status_code=404, detail="Module not found")
 
-    db.delete(module)
+    # Soft delete: an admin can restore it from Recently Deleted for 30 days.
+    module.is_active = False
+    module.updated_at = datetime.utcnow()
+    record_deletion(db, entity_type="microlearning_module", record=module, user=current_user)
     db.commit()
     return SuccessResponse(message="Module deleted")
 

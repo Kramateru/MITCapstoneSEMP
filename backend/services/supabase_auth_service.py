@@ -26,6 +26,7 @@ from ..config_validation import (
     resolve_supabase_url,
     supabase_key_matches_url,
 )
+from ..env_loader import is_demo_mode
 from ..models import User
 
 
@@ -266,6 +267,9 @@ def filter_to_supabase_active_users(db: Session, users: Sequence[User]) -> list[
         ordered_users.append((normalized_email, user))
         seen_user_ids.add(user.id)
 
+    if is_demo_mode():
+        return [user for _, user in ordered_users if user.is_active]
+
     active_emails = _load_active_supabase_auth_emails(
         db,
         [email for email, _ in ordered_users],
@@ -432,6 +436,15 @@ def _sync_supabase_email_identity(
 
 def get_auth_provider_status(db: Session) -> dict[str, Any]:
     """Report which credential store is currently active for login checks."""
+    if is_demo_mode():
+        return {
+            "provider": "supabase",  # the login page treats only this provider as ready
+            "uses_supabase": False,
+            "available": True,
+            "demo_mode": True,
+            "credential_source": "demo.local",
+            "message": "Demo mode: local sample accounts, no Supabase connection.",
+        }
     if not _uses_supabase_auth_schema(db):
         return {
             "provider": "supabase",
@@ -476,6 +489,13 @@ def authenticate_supabase_credentials(db: Session, email: str, password: str) ->
     if not normalized_email:
         raise SupabaseAuthInputError("Email is required.")
     _validate_auth_password(password)
+
+    if is_demo_mode():
+        # Demo database has no Supabase Auth: check the local bcrypt hash and mimic a session payload.
+        user = db.query(User).filter(func.lower(User.email) == normalized_email).first()
+        if not user or not auth_utils.verify_password(password, user.password_hash):
+            raise SupabaseAuthenticationError("Invalid email or password")
+        return {"user": {"id": user.id, "email": normalized_email}}
 
     if not _uses_supabase_auth_schema(db):
         raise SupabaseAuthConfigurationError(
@@ -596,6 +616,9 @@ def sync_user_to_supabase_auth(
     normalized_email = _normalized_email(local_user.email)
     if not normalized_email:
         raise SupabaseUserSyncError("Supabase sync requires the user to have a valid email address.")
+
+    if is_demo_mode():
+        return {"status": "skipped_demo", "supabase_user_id": local_user.id, "email": normalized_email, "matched_local_id": local_user.id}
 
     if not _uses_supabase_auth_schema(db):
         raise SupabaseUserSyncError(

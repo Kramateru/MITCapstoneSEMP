@@ -39,6 +39,7 @@ from ..services.certificate_awards import (
     sync_trainee_completion_certificates,
 )
 from ..services.certificate_service import generate_certificate_pdf
+from ..services.recycle_bin import record_deletion
 from ..services.coaching import (
     build_training_state,
     generate_coaching_id,
@@ -979,6 +980,27 @@ async def delete_mcq_category(
 
     category.is_active = False
     category.updated_at = datetime.utcnow()
+    # Remember which children this delete deactivates so a restore brings back only those.
+    record_deletion(
+        db,
+        entity_type="mcq_category",
+        record=category,
+        user=current_user,
+        metadata={
+            "question_ids": [
+                row.id
+                for row in db.query(MCQQuestion.id)
+                .filter(MCQQuestion.category_id == category_id, MCQQuestion.is_active == True)
+                .all()
+            ],
+            "assessment_ids": [
+                row.id
+                for row in db.query(MCQAssessment.id)
+                .filter(MCQAssessment.category_id == category_id, MCQAssessment.is_active == True)
+                .all()
+            ],
+        },
+    )
     (
         db.query(MCQQuestion)
         .filter(MCQQuestion.category_id == category_id, MCQQuestion.is_active == True)
@@ -1244,6 +1266,7 @@ async def delete_mcq_question(
 
     question.is_active = False
     question.updated_at = datetime.utcnow()
+    record_deletion(db, entity_type="mcq_question", record=question, user=current_user)
 
     db.commit()
     return {"status": "deleted", "question_id": question_id}
@@ -1609,6 +1632,7 @@ async def delete_mcq_assignment(
     impacted_trainee_ids = sorted(_get_mcq_assessment_target_trainee_ids(db, assessment))
     assessment.is_active = False
     assessment.updated_at = datetime.utcnow()
+    record_deletion(db, entity_type="mcq_assessment", record=assessment, user=current_user)
     db.commit()
     for trainee_id in impacted_trainee_ids:
         sync_trainee_completion_certificates(db, trainee_id)
