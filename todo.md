@@ -82,12 +82,14 @@ Tracks the work in `improvements.md`. Check items off as they land.
 ## 8. Caching
 
 - [x] Baseline: trainer bootstrap 13 queries ~2.7-3.3 s, trainee dashboard 10 queries ~2.1 s from this PC. `select 1` = 220 ms: cost is distance to Supabase `us-east-1`, not query count or load
-- [ ] Short-TTL cache: skipped. Polling is 45-60 s per tab, so a short TTL would rarely hit
+- [x] Short-TTL cache: replaced by revalidation below (a TTL would rarely hit at 45-60 s polls, and would serve stale data)
+- [x] Per-request schema check: `_ensure_assignment_workspace_schema` ran `ALTER TABLE` + `UPDATE` + `COMMIT` on every bootstrap/dashboard call (3 round trips and a table lock per poll, 9 callers). Now once per process
 - [~] Decided 2026-12-21: everything in Asia. Render services set to `singapore` in `render.yaml`. Still to do: move Supabase from `us-east-1` to `ap-southeast-1` (Singapore) - needs a new Supabase project and a data migration; until then each query from Singapore still crosses the Pacific
-- [ ] Cache keys include user/tenant, filters, sort, page; never share permission-dependent responses
-- [ ] Conditional revalidation (updated_at / version) for rarely changing data
+- [x] Cache keys: ETag carries a hash of user id + role (browsers don't key their cache by `Authorization`); client cache keyed by URL + session tokens; `Cache-Control: private, no-cache`. These two endpoints take no filters/paging
+- [x] Conditional revalidation: `supabase/assessment_module_v5_cache_version.sql` adds `cache_versions` and a statement trigger on the 10 tables the workspace reads (incl. view bases, `batch_user`, `user`), so writes from FastAPI, Next.js routes or the dashboard all bump it (security definer, so RLS writes count). Trainer bootstrap (FastAPI, `services/workspace_version.py`) and trainee dashboard (Next.js, `lib/assessment/workspace-version.ts`) answer 304 when `If-None-Match` matches; `lib/assessment/client.ts` sends it and reuses the body. No table = full responses as before (demo). `backend/tests/test_workspace_version.py`
+- [ ] Apply `assessment_module_v5_cache_version.sql` in the Supabase SQL editor (not applied yet)
 - [x] Images: uploads go to Supabase Storage (signed URLs); DB `file_bytes` copy is only a fallback, now served `private, max-age=31536000, immutable` (insert-only, id = version); proxy keeps it
-- [ ] Re-measure hit rate; verify freshness after mutations and authorization
+- [ ] Re-measure after the SQL is applied: 304 path should be auth + 1 query; check a trainer edit shows on the next poll
 
 ## 9. Speech providers
 

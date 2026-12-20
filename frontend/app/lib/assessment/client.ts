@@ -36,6 +36,10 @@ function getSupabaseAccessToken() {
   return window.sessionStorage.getItem('supabase_access_token')
 }
 
+// Last tagged GET body per URL and session token, for If-None-Match revalidation (304).
+// Memory only; the token in the key keeps one account's data from answering another's request.
+const revalidationCache = new Map<string, { etag: string; data: unknown }>()
+
 async function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
@@ -58,6 +62,13 @@ async function request<T>(input: string, init?: RequestInit, retryCount = 0): Pr
     headers.set('Content-Type', 'application/json')
   }
 
+  const isGet = (init?.method || 'GET').toUpperCase() === 'GET'
+  const cacheKey = `${input}|${token || ''}|${supabaseAccessToken || ''}`
+  const cached = isGet ? revalidationCache.get(cacheKey) : undefined
+  if (cached) {
+    headers.set('If-None-Match', cached.etag)
+  }
+
   let response: Response
   try {
     response = await fetch(input, {
@@ -72,6 +83,10 @@ async function request<T>(input: string, init?: RequestInit, retryCount = 0): Pr
       return request<T>(input, init, retryCount + 1)
     }
     throw normalizedError
+  }
+
+  if (response.status === 304 && cached) {
+    return cached.data as T
   }
 
   const parsed = await readHttpResponse<T>(response)
@@ -90,6 +105,13 @@ async function request<T>(input: string, init?: RequestInit, retryCount = 0): Pr
         'The assessment service returned an empty or invalid response.',
       ),
     )
+  }
+
+  const etag = response.headers.get('ETag')
+  if (isGet && etag) {
+    revalidationCache.set(cacheKey, { etag, data: parsed.data })
+  } else if (isGet) {
+    revalidationCache.delete(cacheKey)
   }
 
   return parsed.data

@@ -901,7 +901,16 @@ def _get_or_create_assessment(
     return inserted
 
 
+_assignment_workspace_schema_ready = False
+
+
 def _ensure_assignment_workspace_schema(db: Session) -> None:
+    # Once per process: every insert sets target_scope and every read coalesces it, so the
+    # backfill only matters for rows from before the column existed. Running this on each
+    # request cost three round trips and an ALTER TABLE lock per poll.
+    global _assignment_workspace_schema_ready
+    if _assignment_workspace_schema_ready:
+        return
     dialect_name = getattr(getattr(db, "bind", None), "dialect", None)
     dialect_name = str(getattr(dialect_name, "name", "") or "").lower()
 
@@ -935,6 +944,7 @@ def _ensure_assignment_workspace_schema(db: Session) -> None:
         )
     )
     db.commit()
+    _assignment_workspace_schema_ready = True
 
 
 def _require_owned_category(

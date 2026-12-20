@@ -40,6 +40,7 @@ from backend.services.assessment_workspace import (
     update_question_record,
 )
 from backend.services.live_updates import live_update_manager
+from backend.services.workspace_version import conditional_workspace_response
 from backend.supabase_client import SupabaseClient
 
 router = APIRouter(prefix="/api/assessment-module", tags=["assessment-redesign"])
@@ -187,6 +188,7 @@ def _validate_assignment_mode(value: object) -> str:
 
 @router.get("/trainer/bootstrap")
 async def trainer_workspace_bootstrap(
+    request: Request,
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ):
@@ -195,7 +197,9 @@ async def trainer_workspace_bootstrap(
     _require_trainer(current_user)
 
     try:
-        return get_trainer_workspace_bootstrap(db, current_user)
+        return conditional_workspace_response(
+            request, db, current_user, lambda: get_trainer_workspace_bootstrap(db, current_user)
+        )
     except HTTPException:
         raise
     except Exception as exc:
@@ -728,6 +732,7 @@ async def get_available_assessments(
 
 @router.get("/trainee/dashboard")
 async def get_trainee_dashboard(
+    request: Request,
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ):
@@ -735,7 +740,9 @@ async def get_trainee_dashboard(
     if current_user.role != UserRole.TRAINEE:
         raise HTTPException(status_code=403, detail="Trainee access required")
 
-    return get_trainee_workspace_dashboard(db, current_user)
+    return conditional_workspace_response(
+        request, db, current_user, lambda: get_trainee_workspace_dashboard(db, current_user)
+    )
 
 @router.get("/trainee/assignments/{assignment_id}")
 async def get_trainee_assignment(
