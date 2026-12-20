@@ -68,7 +68,8 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [x] "Demo" badge in sidebar; demo accounts listed on login
 - [x] Speech without keys: Windows TTS, heuristic ASR with "No live ASR provider" warning
 - [x] Fictional admin/trainer/trainee accounts (`*@spv-demo.edu.ph`) plus the existing sample dataset
-- [ ] Sample content gap: the seed has no microlearning modules and the demo trainee has no call simulation assignment
+- [x] Sample content gap: a new demo database now gives the demo trainee 3 microlearning modules (completed, started, new) and the first call simulation scenario (`seed_demo_mode_content`, `test_demo_mode.py`). Existing demo databases need `run-demo.cmd reset`
+- Fixed on the way: `GeminiEvaluationEngine.is_available` read an undefined `GEMINI_AVAILABLE`, so every Gemini availability check raised `NameError`
 - Fixed on the way (also real bugs on Postgres): `/api/trainer/all-trainees` NameError, `/api/assessments/sessions` order_by after limit, SSE/websocket sessions holding a transaction open, a zero-row `UPDATE` on every request that held SQLite's write lock
 
 ## 7. Database pagination

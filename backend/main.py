@@ -2102,7 +2102,19 @@ def initialize_demo_database() -> None:
         logger.info("Demo database already seeded: %s", engine.url.database)
         return
     seed()
-    logger.info("Demo database created and seeded: %s", engine.url.database)
+    from backend.seed_microlearning_demo_data import seed_demo_mode_content
+
+    db = SessionLocal()
+    try:
+        content = seed_demo_mode_content(db)
+        db.commit()
+    except Exception:
+        db.rollback()
+        content = {}
+        logger.exception("Demo sample content could not be seeded; continuing without it")
+    finally:
+        db.close()
+    logger.info("Demo database created and seeded: %s (%s)", engine.url.database, content)
 
 
 def ensure_admin_user():

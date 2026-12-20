@@ -57,7 +57,7 @@ class GeminiEvaluationEngine:
                 self.client = None
 
     def is_available(self) -> bool:
-        return bool(GEMINI_AVAILABLE and self.client and self.api_key)
+        return bool(self.client and self.api_key)  # client is only set when google.genai loaded
 
     def evaluate(
         self,

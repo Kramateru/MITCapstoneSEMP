@@ -203,6 +203,56 @@ def _seed_assignment_attempts(
     return True
 
 
+def seed_demo_mode_content(db) -> dict[str, int]:
+    """Demo mode only: give the demo trainee microlearning modules and a call simulation to open.
+
+    Three modules from the BPO library are assigned: one completed, one started, one new.
+    Runs once, when the demo database is first created, so demo edits are never overwritten.
+    """
+    from sqlalchemy import func
+
+    from .default_credentials import TRAINEE_EMAIL, TRAINER_EMAIL
+    from .models import CallSimulationAssignment, Scenario
+
+    def by_email(email: str) -> Optional[User]:
+        return db.query(User).filter(func.lower(User.email) == email.lower()).first()
+
+    trainer, trainee = by_email(TRAINER_EMAIL), by_email(TRAINEE_EMAIL)
+    if not trainer or not trainee:
+        return {"modules_assigned": 0, "call_simulations_assigned": 0}
+    batch = next((row for row in trainee.batches or [] if row.created_by == trainer.id), None)
+    batch_id = batch.id if batch else None
+
+    seed_bpo_microlearning_library(db, trainer_id=trainer.id)
+    library = _load_trainer_modules(db, trainer_id=trainer.id, titles=_selected_module_titles(99))
+    # "Started" needs a module with 2+ exercises; answering the only one would complete it.
+    started = next(module for module in library if len(module.exercises or []) > 1)
+    completed, new = [module for module in library if module is not started][:2]
+    modules = [completed, started, new]
+    for module, attempt in ((completed, True), (started, False), (new, None)):
+        assignment, _ = _ensure_assignment(
+            db, module=module, trainee=trainee, trainer_id=trainer.id, batch_id=batch_id
+        )
+        if attempt is not None:
+            _seed_assignment_attempts(assignment, complete_all=attempt)
+
+    scenario = db.query(Scenario).order_by(Scenario.title.asc()).first()
+    call_simulations = 0
+    if scenario and not db.query(CallSimulationAssignment).filter_by(
+        scenario_id=scenario.id, trainee_id=trainee.id
+    ).first():
+        db.add(CallSimulationAssignment(
+            scenario_id=scenario.id,
+            trainee_id=trainee.id,
+            assigned_by=trainer.id,
+            batch_id=batch_id,
+            trainer_notes="Demo assignment: practice the call, then review the report.",
+        ))
+        call_simulations = 1
+    db.flush()
+    return {"modules_assigned": len(modules), "call_simulations_assigned": call_simulations}
+
+
 def seed() -> dict[str, Any]:
     raise RuntimeError(
         "Microlearning demo seeding has been retired. "
