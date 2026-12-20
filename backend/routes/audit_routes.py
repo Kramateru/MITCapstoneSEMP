@@ -84,8 +84,12 @@ def _filtered_query(
     request_id: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    hide_views: bool = False,
 ):
     query = db.query(AuditLog)
+    if hide_views:
+        # Successful reads are recorded but hidden; failed reads stay visible for troubleshooting.
+        query = query.filter(or_(AuditLog.action_type != "view", AuditLog.status != "success"))
     if search:
         pattern = f"%{search.strip()}%"
         query = query.filter(
@@ -144,6 +148,7 @@ async def list_audit_logs(
     request_id: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    hide_views: bool = False,
     sort: str = Query("newest", pattern="^(newest|oldest)$"),
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
@@ -165,10 +170,12 @@ async def list_audit_logs(
         request_id=request_id,
         start_date=start_date,
         end_date=end_date,
+        hide_views=hide_views,
     )
     total = query.count()
-    order_by = AuditLog.timestamp.asc() if sort == "oldest" else AuditLog.timestamp.desc()
-    logs = query.order_by(order_by).offset((page - 1) * page_size).limit(page_size).all()
+    # id breaks timestamp ties so a row never shows on two pages or none.
+    order_by = (AuditLog.timestamp.asc(), AuditLog.id.asc()) if sort == "oldest" else (AuditLog.timestamp.desc(), AuditLog.id.desc())
+    logs = query.order_by(*order_by).offset((page - 1) * page_size).limit(page_size).all()
     return {
         "logs": [_serialize_log(log) for log in logs],
         "total": total,
@@ -305,7 +312,7 @@ async def audit_filter_options(
 
 
 def _export_rows(query) -> list[dict]:
-    return [_serialize_log(log) for log in query.order_by(AuditLog.timestamp.desc()).limit(5000).all()]
+    return [_serialize_log(log) for log in query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).limit(5000).all()]
 
 
 def _export_file_name(format_name: str) -> str:
@@ -329,6 +336,7 @@ async def export_audit_logs(
     request_id: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    hide_views: bool = False,
     db: Session = Depends(get_db),
     current_user: User = Depends(auth_utils.require_admin),
 ):
@@ -347,6 +355,7 @@ async def export_audit_logs(
         request_id=request_id,
         start_date=start_date,
         end_date=end_date,
+        hide_views=hide_views,
     )
     rows = _export_rows(query)
     headers = [

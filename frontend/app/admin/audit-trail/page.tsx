@@ -117,6 +117,7 @@ type AuditFilters = {
   request_id: string;
   start_date: string;
   end_date: string;
+  hide_views: boolean;
   sort: 'newest' | 'oldest';
   page: number;
   page_size: number;
@@ -133,6 +134,7 @@ const DEFAULT_FILTERS: AuditFilters = {
   request_id: '',
   start_date: '',
   end_date: '',
+  hide_views: true,
   sort: 'newest',
   page: 1,
   page_size: 25,
@@ -211,10 +213,34 @@ function buildQuery(filters: AuditFilters, includePagination = true) {
 function JsonBlock({ value }: { value: unknown }) {
   const content = JSON.stringify(value ?? {}, null, 2);
   return (
-    <pre className="max-h-72 overflow-auto rounded-xl border border-slate-200 bg-slate-950 p-4 text-xs leading-5 text-slate-100">
+    <pre className="max-h-72 overflow-auto rounded-lg bg-slate-950 p-3 text-xs leading-5 text-slate-100">
       {content}
     </pre>
   );
+}
+
+function formatAuditValue(value: unknown) {
+  if (value === undefined) {
+    return '—';
+  }
+  if (value === null || value === '') {
+    return 'Empty';
+  }
+  if (typeof value === 'object') {
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
+function buildChangeRows(log: AuditLog) {
+  const before = log.old_data || {};
+  const after = log.new_data || {};
+  const fields = log.changed_fields?.length
+    ? log.changed_fields
+    : Array.from(new Set([...Object.keys(before), ...Object.keys(after)])).filter(
+        (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+      );
+  return fields.map((field) => ({ field, before: before[field], after: after[field] }));
 }
 
 function MetricTile({
@@ -295,7 +321,7 @@ export default function AdminAuditTrailPage() {
     void loadAuditData();
   }, [loadAuditData]);
 
-  const updateFilter = (key: keyof AuditFilters, value: string | number) => {
+  const updateFilter = (key: keyof AuditFilters, value: string | number | boolean) => {
     setFilters((current) => ({
       ...current,
       [key]: value,
@@ -395,7 +421,7 @@ export default function AdminAuditTrailPage() {
             <div className="mt-5 h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={trendChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="label" stroke="#64748b" fontSize={12} />
                   <YAxis stroke="#64748b" fontSize={12} allowDecimals={false} />
                   <Tooltip />
@@ -440,7 +466,7 @@ export default function AdminAuditTrailPage() {
             <div className="mt-5 h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={moduleChart}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis dataKey="module" stroke="#64748b" fontSize={11} interval={0} angle={-18} textAnchor="end" height={70} />
                   <YAxis stroke="#64748b" fontSize={12} allowDecimals={false} />
                   <Tooltip />
@@ -502,6 +528,15 @@ export default function AdminAuditTrailPage() {
               <option value={50}>50 per page</option>
               <option value={100}>100 per page</option>
             </select>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={!filters.hide_views}
+                onChange={(event) => updateFilter('hide_views', !event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              Show page views
+            </label>
             <Button type="button" variant="outline" onClick={clearFilters}>Clear Filters</Button>
           </div>
 
@@ -535,7 +570,10 @@ export default function AdminAuditTrailPage() {
                       <div className="text-xs text-muted-foreground">{log.user_email || log.ip_address || 'No actor email'}</div>
                     </td>
                     <td className="px-4 py-3"><Badge variant="neutral">{labelize(log.role)}</Badge></td>
-                    <td className="px-4 py-3 font-medium text-foreground">{labelize(log.action_type)}</td>
+                    <td className="max-w-72 px-4 py-3">
+                      <div className="font-medium text-foreground">{labelize(log.action_type)}</div>
+                      {log.description ? <div className="line-clamp-1 text-xs text-muted-foreground" title={log.description}>{log.description}</div> : null}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{log.module_name || 'System'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{log.entity_type || 'Record'}{log.entity_id ? ` / ${log.entity_id.slice(0, 8)}` : ''}</td>
                     <td className="px-4 py-3"><Badge variant={statusVariant(log.status)}>{labelize(log.status)}</Badge></td>
@@ -574,68 +612,86 @@ export default function AdminAuditTrailPage() {
               <DialogDescription>{selectedLog?.description || 'Structured audit event details.'}</DialogDescription>
             </DialogHeader>
             {selectedLog ? (
-              <div className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
-                <div className="space-y-3">
-                  {[
-                    ['User', selectedLog.user_name || 'System'],
-                    ['Email', selectedLog.user_email || 'Unavailable'],
-                    ['Role', labelize(selectedLog.role)],
-                    ['Action', labelize(selectedLog.action_type)],
-                    ['Description', selectedLog.description || 'No description'],
-                    ['Timestamp', formatDate(selectedLog.timestamp)],
-                    ['Module', selectedLog.module_name || 'System'],
-                    ['Entity', `${selectedLog.entity_type || 'Record'}${selectedLog.entity_id ? ` / ${selectedLog.entity_id}` : ''}`],
-                    ['Status', labelize(selectedLog.status)],
-                    ['Severity', labelize(selectedLog.severity)],
-                    ['Batch', selectedLog.batch_id || 'Unavailable'],
-                    ['Trainee', selectedLog.trainee_id || 'Unavailable'],
-                    ['Trainer', selectedLog.trainer_id || 'Unavailable'],
-                    ['Session', selectedLog.session_id || 'Unavailable'],
-                    ['HTTP Method', selectedLog.http_method || 'Unavailable'],
-                    ['HTTP Status', selectedLog.http_status?.toString() || 'Unavailable'],
-                    ['IP Address', selectedLog.ip_address || 'Unavailable'],
-                    ['Device', selectedLog.device_type || 'Unavailable'],
-                    ['Endpoint', selectedLog.endpoint || 'Unavailable'],
-                    ['Request ID', selectedLog.request_id || 'Unavailable'],
-                  ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-border bg-slate-50 px-4 py-3">
-                      <div className="text-xs font-semibold uppercase tracking-normal text-muted-foreground">{label}</div>
-                      <div className="mt-1 break-words text-sm font-medium text-foreground">{value}</div>
-                    </div>
-                  ))}
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{selectedLog.user_name || 'System'}</span>
+                  <span>{labelize(selectedLog.role)}</span>
+                  <span aria-hidden="true">·</span>
+                  <time dateTime={selectedLog.timestamp || undefined}>{formatDate(selectedLog.timestamp)}</time>
+                  <Badge variant={statusVariant(selectedLog.status)}>{labelize(selectedLog.status)}</Badge>
+                  <Badge variant={severityVariant(selectedLog.severity)}>{labelize(selectedLog.severity)}</Badge>
+                  <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={printAuditTrail}>
+                    <Printer className="size-4" />
+                    Print
+                  </Button>
                 </div>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h4 className="mb-2 text-sm font-semibold text-foreground">Changed Fields</h4>
-                      <p className="text-sm text-muted-foreground">Fields changed by this audit event.</p>
-                    </div>
-                    <Button type="button" variant="outline" onClick={printAuditTrail}>
-                      <Printer className="size-4" />
-                      Print
-                    </Button>
-                  </div>
-                  <div>
-                    <div className="mb-2 text-sm font-semibold text-foreground">Changed Fields</div>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedLog.changed_fields?.length ? selectedLog.changed_fields.map((field) => (
-                        <Badge key={field} variant="info">{labelize(field)}</Badge>
-                      )) : <Badge variant="neutral">No field diff captured</Badge>}
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold text-foreground">Old Value</h4>
-                    <JsonBlock value={selectedLog.old_data} />
-                  </div>
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold text-foreground">New Value</h4>
-                    <JsonBlock value={selectedLog.new_data} />
-                  </div>
-                  <div>
-                    <h4 className="mb-2 text-sm font-semibold text-foreground">Metadata & Notes</h4>
+
+                <section>
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">Changes</h4>
+                  {(() => {
+                    const rows = buildChangeRows(selectedLog);
+                    if (!rows.length) {
+                      return <p className="text-sm text-muted-foreground">No field changes were recorded for this event.</p>;
+                    }
+                    return (
+                      <div className="overflow-x-auto rounded-lg border border-border">
+                        <table className="w-full text-sm">
+                          <thead className="bg-muted/60 text-left text-xs font-medium text-muted-foreground">
+                            <tr>
+                              <th className="px-3 py-2">Field</th>
+                              <th className="px-3 py-2">Before</th>
+                              <th className="px-3 py-2">After</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {rows.map((row) => (
+                              <tr key={row.field} className="border-t border-border/70 align-top">
+                                <td className="px-3 py-2 font-medium text-foreground">{labelize(row.field)}</td>
+                                <td className="break-all px-3 py-2 text-muted-foreground line-through decoration-rose-400/60">{formatAuditValue(row.before)}</td>
+                                <td className="break-all px-3 py-2 text-foreground">{formatAuditValue(row.after)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    );
+                  })()}
+                </section>
+
+                <section>
+                  <h4 className="mb-2 text-sm font-semibold text-foreground">Details</h4>
+                  <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                    {([
+                      ['Email', selectedLog.user_email],
+                      ['Module', selectedLog.module_name],
+                      ['Record', selectedLog.entity_type ? `${selectedLog.entity_type}${selectedLog.entity_id ? ` / ${selectedLog.entity_id}` : ''}` : selectedLog.entity_id],
+                      ['Batch', selectedLog.batch_id],
+                      ['Trainee', selectedLog.trainee_id],
+                      ['Trainer', selectedLog.trainer_id],
+                      ['Request', selectedLog.http_method || selectedLog.endpoint ? `${selectedLog.http_method || ''} ${selectedLog.endpoint || ''}`.trim() : null],
+                      ['HTTP status', selectedLog.http_status?.toString()],
+                      ['IP address', selectedLog.ip_address],
+                      ['Device', selectedLog.device_type],
+                      ['Session', selectedLog.session_id ? `${selectedLog.session_id.slice(0, 8)}…` : null],
+                      ['Request ID', selectedLog.request_id],
+                    ] as Array<[string, string | null | undefined]>)
+                      .filter(([, value]) => Boolean(value))
+                      .map(([label, value]) => (
+                        <div key={label} className="min-w-0">
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className="mt-0.5 break-words font-medium text-foreground">{value}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                </section>
+
+                <details className="rounded-lg border border-border">
+                  <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-foreground">Raw event data</summary>
+                  <div className="space-y-3 border-t border-border p-3">
+                    <JsonBlock value={{ old_data: selectedLog.old_data, new_data: selectedLog.new_data }} />
                     <JsonBlock value={{ ...selectedLog.metadata, browser_info: selectedLog.browser_info }} />
                   </div>
-                </div>
+                </details>
               </div>
             ) : null}
           </DialogContent>

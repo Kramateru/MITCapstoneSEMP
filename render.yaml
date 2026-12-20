@@ -60,7 +60,7 @@ services:
     name: speech-bpo-frontend
     runtime: node
     plan: free
-    buildCommand: cd frontend && npm install --legacy-peer-deps && npm run build
+    buildCommand: cd frontend && npm ci && npm run build
     startCommand: bash ./scripts/start-frontend.sh
     envVars:
       - key: NODE_VERSION

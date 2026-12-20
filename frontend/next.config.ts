@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_BACKEND_URL: backendPublicUrl,
     NEXT_PUBLIC_BACKEND_WS_URL: backendPublicWsUrl,
   },
+  // Keep the dev badge off the sidebar footer controls.
+  devIndicators: { position: "bottom-right" },
   compress: true,
   poweredByHeader: false,
   images: {
