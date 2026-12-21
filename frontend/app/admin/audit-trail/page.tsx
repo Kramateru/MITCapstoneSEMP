@@ -226,6 +226,43 @@ function buildQuery(filters: AuditFilters, includePagination = true) {
   return params.toString();
 }
 
+// The address bar keeps only filters that differ from the defaults, so a reload or shared link restores them.
+function filtersToSearch(filters: AuditFilters) {
+  const params = new URLSearchParams();
+  (Object.keys(DEFAULT_FILTERS) as (keyof AuditFilters)[]).forEach((key) => {
+    if (filters[key] !== DEFAULT_FILTERS[key]) {
+      params.set(key, String(filters[key]));
+    }
+  });
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+function filtersFromSearch(search: string): AuditFilters {
+  const params = new URLSearchParams(search);
+  const parsed: AuditFilters = { ...DEFAULT_FILTERS };
+  (Object.keys(DEFAULT_FILTERS) as (keyof AuditFilters)[]).forEach((key) => {
+    const raw = params.get(key);
+    if (raw === null) {
+      return;
+    }
+    const fallback = DEFAULT_FILTERS[key];
+    if (typeof fallback === 'boolean') {
+      (parsed[key] as boolean) = raw === 'true';
+    } else if (typeof fallback === 'number') {
+      const value = Number.parseInt(raw, 10);
+      if (Number.isFinite(value) && value > 0) {
+        (parsed[key] as number) = value;
+      }
+    } else if (key === 'sort') {
+      parsed.sort = raw === 'oldest' ? 'oldest' : 'newest';
+    } else {
+      (parsed[key] as string) = raw;
+    }
+  });
+  return parsed;
+}
+
 function JsonBlock({ value }: { value: unknown }) {
   const content = JSON.stringify(value ?? {}, null, 2);
   return (
@@ -306,11 +343,26 @@ export default function AdminAuditTrailPage() {
   const [exporting, setExporting] = useState('');
 
   // Typing and quick select changes settle before the logs are requested.
-  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>(DEFAULT_FILTERS);
+  // Null until the URL has been read, so the first request already uses the filters from the link.
+  const [appliedFilters, setAppliedFilters] = useState<AuditFilters | null>(null);
+  useEffect(() => {
+    const fromUrl = filtersFromSearch(window.location.search);
+    setFilters(fromUrl);
+    setAppliedFilters(fromUrl);
+  }, []);
   useEffect(() => {
     const timerId = window.setTimeout(() => setAppliedFilters(filters), FILTER_DEBOUNCE_MS);
     return () => window.clearTimeout(timerId);
   }, [filters]);
+  useEffect(() => {
+    if (!appliedFilters) {
+      return;
+    }
+    const nextSearch = filtersToSearch(appliedFilters);
+    if (nextSearch !== window.location.search) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${nextSearch}`);
+    }
+  }, [appliedFilters]);
 
   // Only the newest request may update the table, so a slow earlier response never overwrites it.
   const logsRequestSeq = useRef(0);
@@ -358,7 +410,9 @@ export default function AdminAuditTrailPage() {
   }, []);
 
   useEffect(() => {
-    void loadLogs(appliedFilters);
+    if (appliedFilters) {
+      void loadLogs(appliedFilters);
+    }
   }, [appliedFilters, loadLogs]);
 
   useEffect(() => {
@@ -367,12 +421,15 @@ export default function AdminAuditTrailPage() {
 
   const refreshAll = () => {
     void loadMeta();
-    void loadLogs(appliedFilters);
+    if (appliedFilters) {
+      void loadLogs(appliedFilters);
+    }
   };
 
   const activeFilterCount = NARROWING_FILTER_KEYS.filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length;
-  const firstRow = total ? (appliedFilters.page - 1) * appliedFilters.page_size + 1 : 0;
-  const lastRow = Math.min(appliedFilters.page * appliedFilters.page_size, total);
+  const shownPage = appliedFilters ?? filters;
+  const firstRow = total ? (shownPage.page - 1) * shownPage.page_size + 1 : 0;
+  const lastRow = Math.min(shownPage.page * shownPage.page_size, total);
 
   const updateFilter = (key: keyof AuditFilters, value: string | number | boolean) => {
     setFilters((current) => ({
@@ -678,7 +735,7 @@ export default function AdminAuditTrailPage() {
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
-              {total ? `Showing ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${total.toLocaleString()} · ` : ''}Page {appliedFilters.page} of {totalPages}
+              {total ? `Showing ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${total.toLocaleString()} · ` : ''}Page {shownPage.page} of {totalPages}
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" disabled={filters.page <= 1} onClick={() => updateFilter('page', 1)}>First</Button>
