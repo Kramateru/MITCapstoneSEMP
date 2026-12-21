@@ -15,7 +15,7 @@ import {
     YAxis,
 } from '@/app/components/ui/chart.recharts';
 import { LazyIcon } from '@/app/components/ui/LazyIcon';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 const Activity = (props: any) => <LazyIcon name="Activity" {...props} />;
 const AlertTriangle = (props: any) => <LazyIcon name="AlertTriangle" {...props} />;
@@ -139,6 +139,22 @@ const DEFAULT_FILTERS: AuditFilters = {
   page: 1,
   page_size: 25,
 };
+
+// Filters that narrow the result set; sort and paging only reorder or slice it.
+const NARROWING_FILTER_KEYS = [
+  'search', 'role', 'module', 'action_type', 'severity', 'status', 'endpoint', 'request_id', 'start_date', 'end_date', 'hide_views',
+] as const satisfies readonly (keyof AuditFilters)[];
+const FILTER_DEBOUNCE_MS = 300;
+const filterControlClass = 'min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm text-foreground';
+
+function FilterField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
 
 const CHART_COLORS = ['#1d56d8', '#11906f', '#c77c12', '#7c3aed', '#dc2626', '#0f766e'];
 
@@ -288,38 +304,75 @@ export default function AdminAuditTrailPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState('');
-  const [loadMessage, setLoadMessage] = useState('');
 
-  const loadAuditData = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
-    if (mode === 'initial') {
-      setLoading(true);
-    } else {
-      setRefreshing(true);
-    }
+  // Typing and quick select changes settle before the logs are requested.
+  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>(DEFAULT_FILTERS);
+  useEffect(() => {
+    const timerId = window.setTimeout(() => setAppliedFilters(filters), FILTER_DEBOUNCE_MS);
+    return () => window.clearTimeout(timerId);
+  }, [filters]);
 
+  // Only the newest request may update the table, so a slow earlier response never overwrites it.
+  const logsRequestSeq = useRef(0);
+  const [logsError, setLogsError] = useState('');
+  const [metaError, setMetaError] = useState('');
+  const loadMessage = logsError || metaError;
+
+  const loadLogs = useCallback(async (activeFilters: AuditFilters) => {
+    const requestSeq = ++logsRequestSeq.current;
+    setRefreshing(true);
     try {
-      const [logsPayload, summaryPayload, optionsPayload] = await Promise.all([
-        apiFetch<LogsResponse>(`/api/audit/logs?${buildQuery(filters)}`),
-        apiFetch<AuditSummary>('/api/audit/summary'),
-        apiFetch<FilterOptions>('/api/audit/filter-options'),
-      ]);
+      const logsPayload = await apiFetch<LogsResponse>(`/api/audit/logs?${buildQuery(activeFilters)}`);
+      if (requestSeq !== logsRequestSeq.current) {
+        return;
+      }
       setLogs(logsPayload.logs);
       setTotal(logsPayload.total);
       setTotalPages(Math.max(logsPayload.total_pages || 1, 1));
+      setLogsError('');
+    } catch (error) {
+      if (requestSeq === logsRequestSeq.current) {
+        setLogsError(error instanceof Error ? error.message : 'Audit trail data could not be loaded.');
+      }
+    } finally {
+      if (requestSeq === logsRequestSeq.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    }
+  }, []);
+
+  // Summary and filter choices do not depend on the filters: load them once and on Refresh.
+  const loadMeta = useCallback(async () => {
+    try {
+      const [summaryPayload, optionsPayload] = await Promise.all([
+        apiFetch<AuditSummary>('/api/audit/summary'),
+        apiFetch<FilterOptions>('/api/audit/filter-options'),
+      ]);
       setSummary(summaryPayload);
       setOptions(optionsPayload);
-      setLoadMessage('');
+      setMetaError('');
     } catch (error) {
-      setLoadMessage(error instanceof Error ? error.message : 'Audit trail data could not be loaded.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setMetaError(error instanceof Error ? error.message : 'Audit trail data could not be loaded.');
     }
-  }, [filters]);
+  }, []);
 
   useEffect(() => {
-    void loadAuditData();
-  }, [loadAuditData]);
+    void loadLogs(appliedFilters);
+  }, [appliedFilters, loadLogs]);
+
+  useEffect(() => {
+    void loadMeta();
+  }, [loadMeta]);
+
+  const refreshAll = () => {
+    void loadMeta();
+    void loadLogs(appliedFilters);
+  };
+
+  const activeFilterCount = NARROWING_FILTER_KEYS.filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length;
+  const firstRow = total ? (appliedFilters.page - 1) * appliedFilters.page_size + 1 : 0;
+  const lastRow = Math.min(appliedFilters.page * appliedFilters.page_size, total);
 
   const updateFilter = (key: keyof AuditFilters, value: string | number | boolean) => {
     setFilters((current) => ({
@@ -374,7 +427,7 @@ export default function AdminAuditTrailPage() {
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => void loadAuditData('refresh')} disabled={refreshing || loading}>
+            <Button type="button" variant="outline" onClick={refreshAll} disabled={refreshing || loading}>
               {refreshing ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
               Refresh
             </Button>
@@ -484,7 +537,9 @@ export default function AdminAuditTrailPage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h3 className="text-base font-semibold text-foreground">Activity Logs</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{total.toLocaleString()} log entries match the current filters.</p>
+              <p className="mt-1 text-sm text-muted-foreground" role="status" aria-live="polite">
+                {refreshing && !loading ? 'Updating results…' : `${total.toLocaleString()} log entries match the current filters.`}
+              </p>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 text-sm text-muted-foreground">
               <Search className="size-4" />
@@ -497,40 +552,62 @@ export default function AdminAuditTrailPage() {
             </div>
           </div>
 
-          <div className="dashboard-form-grid mt-5">
-            <select aria-label="Role" value={filters.role} onChange={(event) => updateFilter('role', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="">All roles</option>
-              {options.roles.map((role) => <option key={role} value={role}>{labelize(role)}</option>)}
-            </select>
-            <select aria-label="Module" value={filters.module} onChange={(event) => updateFilter('module', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="">All modules</option>
-              {options.modules.map((module) => <option key={module} value={module}>{module}</option>)}
-            </select>
-            <select aria-label="Action" value={filters.action_type} onChange={(event) => updateFilter('action_type', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="">All actions</option>
-              {options.actions.map((action) => <option key={action} value={action}>{labelize(action)}</option>)}
-            </select>
-            <select aria-label="Severity" value={filters.severity} onChange={(event) => updateFilter('severity', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="">All severities</option>
-              {options.severities.map((severity) => <option key={severity} value={severity}>{labelize(severity)}</option>)}
-            </select>
-            <select aria-label="Status" value={filters.status} onChange={(event) => updateFilter('status', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="">All statuses</option>
-              {options.statuses.map((statusValue) => <option key={statusValue} value={statusValue}>{labelize(statusValue)}</option>)}
-            </select>
-            <input aria-label="Filter by endpoint" value={filters.endpoint} onChange={(event) => updateFilter('endpoint', event.target.value)} placeholder="Filter by endpoint" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input aria-label="Request ID" value={filters.request_id} onChange={(event) => updateFilter('request_id', event.target.value)} placeholder="Request ID" className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input aria-label="From date" type="date" value={filters.start_date} onChange={(event) => updateFilter('start_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <input aria-label="To date" type="date" value={filters.end_date} onChange={(event) => updateFilter('end_date', event.target.value)} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm" />
-            <select aria-label="Sort order" value={filters.sort} onChange={(event) => updateFilter('sort', event.target.value as AuditFilters['sort'])} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-            </select>
-            <select aria-label="Rows per page" value={filters.page_size} onChange={(event) => updateFilter('page_size', Number(event.target.value))} className="min-h-11 rounded-xl border border-border bg-white px-3 text-sm">
-              <option value={25}>25 per page</option>
-              <option value={50}>50 per page</option>
-              <option value={100}>100 per page</option>
-            </select>
+          <div className="dashboard-form-grid mt-5 items-end">
+            <FilterField label="Role">
+              <select value={filters.role} onChange={(event) => updateFilter('role', event.target.value)} className={filterControlClass}>
+                <option value="">All roles</option>
+                {options.roles.map((role) => <option key={role} value={role}>{labelize(role)}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Module">
+              <select value={filters.module} onChange={(event) => updateFilter('module', event.target.value)} className={filterControlClass}>
+                <option value="">All modules</option>
+                {options.modules.map((module) => <option key={module} value={module}>{module}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Action">
+              <select value={filters.action_type} onChange={(event) => updateFilter('action_type', event.target.value)} className={filterControlClass}>
+                <option value="">All actions</option>
+                {options.actions.map((action) => <option key={action} value={action}>{labelize(action)}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Severity">
+              <select value={filters.severity} onChange={(event) => updateFilter('severity', event.target.value)} className={filterControlClass}>
+                <option value="">All severities</option>
+                {options.severities.map((severity) => <option key={severity} value={severity}>{labelize(severity)}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Status">
+              <select value={filters.status} onChange={(event) => updateFilter('status', event.target.value)} className={filterControlClass}>
+                <option value="">All statuses</option>
+                {options.statuses.map((statusValue) => <option key={statusValue} value={statusValue}>{labelize(statusValue)}</option>)}
+              </select>
+            </FilterField>
+            <FilterField label="Endpoint">
+              <input type="search" value={filters.endpoint} onChange={(event) => updateFilter('endpoint', event.target.value)} placeholder="/api/admin/users" className={filterControlClass} />
+            </FilterField>
+            <FilterField label="Request ID">
+              <input type="search" value={filters.request_id} onChange={(event) => updateFilter('request_id', event.target.value)} placeholder="Paste a request ID" spellCheck={false} autoComplete="off" className={filterControlClass} />
+            </FilterField>
+            <FilterField label="From">
+              <input type="date" value={filters.start_date} max={filters.end_date || undefined} onChange={(event) => updateFilter('start_date', event.target.value)} className={filterControlClass} />
+            </FilterField>
+            <FilterField label="To">
+              <input type="date" value={filters.end_date} min={filters.start_date || undefined} onChange={(event) => updateFilter('end_date', event.target.value)} className={filterControlClass} />
+            </FilterField>
+            <FilterField label="Sort">
+              <select value={filters.sort} onChange={(event) => updateFilter('sort', event.target.value as AuditFilters['sort'])} className={filterControlClass}>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+            </FilterField>
+            <FilterField label="Rows per page">
+              <select value={filters.page_size} onChange={(event) => updateFilter('page_size', Number(event.target.value))} className={filterControlClass}>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </FilterField>
             <label className="flex min-h-11 items-center gap-2 text-sm text-foreground">
               <input
                 type="checkbox"
@@ -540,7 +617,9 @@ export default function AdminAuditTrailPage() {
               />
               Show page views
             </label>
-            <Button type="button" variant="outline" onClick={clearFilters}>Clear Filters</Button>
+            <Button type="button" variant="outline" onClick={clearFilters} disabled={activeFilterCount === 0}>
+              {activeFilterCount ? `Clear ${activeFilterCount} ${activeFilterCount === 1 ? 'filter' : 'filters'}` : 'No filters applied'}
+            </Button>
           </div>
 
           <div className="table-scroll-area mt-5 rounded-xl border border-border">
@@ -599,11 +678,13 @@ export default function AdminAuditTrailPage() {
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-muted-foreground">
-              Page {filters.page} of {totalPages}
+              {total ? `Showing ${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${total.toLocaleString()} · ` : ''}Page {appliedFilters.page} of {totalPages}
             </div>
             <div className="flex gap-2">
+              <Button type="button" variant="outline" disabled={filters.page <= 1} onClick={() => updateFilter('page', 1)}>First</Button>
               <Button type="button" variant="outline" disabled={filters.page <= 1} onClick={() => updateFilter('page', filters.page - 1)}>Previous</Button>
               <Button type="button" variant="outline" disabled={filters.page >= totalPages} onClick={() => updateFilter('page', filters.page + 1)}>Next</Button>
+              <Button type="button" variant="outline" disabled={filters.page >= totalPages} onClick={() => updateFilter('page', totalPages)}>Last</Button>
             </div>
           </div>
         </div>

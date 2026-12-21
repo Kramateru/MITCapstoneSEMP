@@ -42,7 +42,8 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [x] All `/api/audit/*` routes use `require_admin`; API is read-only (no update/delete)
 - [x] Successful "View" events (every API GET) stay recorded but are hidden by default (`hide_views`, server-side so paging/totals/export match); "Show page views" checkbox; failed views always visible; `backend/tests/test_audit_filters.py`
 - [ ] Verify the "Show page views" toggle against the live backend after restarting it
-- [ ] Make existing search/filter/date/sort/pagination controls easier to use
+- [x] Audit log controls: every filter has a visible label (picked values were unlabeled); typing is debounced (300 ms) instead of 3 API calls per keystroke; summary and filter choices load once and on Refresh, not on every filter change; only the newest logs request updates the table (no out-of-order overwrite); rows stay visible while updating, result count is a polite live region; From/To dates limit each other; Clear button shows the active filter count and is disabled with none; paging shows the row range plus First/Last
+- [ ] Check the audit page in a browser (not done: the demo frontend on :3100 from 2026-12-20 was hung and holds the Turbopack cache). Filters are still not kept in the URL
 
 ## 4. Admin audit and operational logging
 
