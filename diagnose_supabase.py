@@ -47,7 +47,7 @@ def extract_project_ref(value: str) -> str | None:
     if not value:
         return None
     
-    # From URL: https://ghgixstcnzserhiidjkn.supabase.co
+    # From URL: https://umulsbhvlivsmmrkoxsa.supabase.co
     if 'supabase.co' in value:
         try:
             url = urlparse(value)
@@ -166,7 +166,7 @@ def provide_recommendations():
     print_section("Remediation Steps")
     
     print(f"{Colors.BOLD}{Colors.YELLOW}1. Fix Supabase Credentials:{Colors.RESET}")
-    print(f"   a) Go to: https://app.supabase.com/project/ghgixstcnzserhiidjkn")
+    print(f"   a) Go to: https://app.supabase.com/project/umulsbhvlivsmmrkoxsa")
     print(f"   b) Click: Settings → API")
     print(f"   c) Copy the correct anon and service role keys")
     print(f"   d) Update .env with correct keys:")
