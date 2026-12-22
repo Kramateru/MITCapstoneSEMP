@@ -4,6 +4,7 @@ import { LazyIcon } from '@/app/components/ui/LazyIcon';
 import { startTransition, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
+import { RouteLoadingState } from '@/app/components/ui/route-loading-state';
 
 const Award = (props: any) => <LazyIcon name="Award" {...props} />;
 const BookOpen = (props: any) => <LazyIcon name="BookOpen" {...props} />;
@@ -3698,6 +3699,11 @@ export default function MicrolearningHub() {
         </CardHeader>
       </Card>
     );
+  }
+
+  // First load: show a loader, not the empty queue, so the page does not flash before the real view.
+  if (isLoadingAssignments && assignments.length === 0) {
+    return <RouteLoadingState label="Loading your modules..." />;
   }
 
   if (!isLoadingAssignments && assignments.length === 0 && assignmentsError) {

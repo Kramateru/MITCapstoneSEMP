@@ -85,6 +85,10 @@ const expectedLoginErrorPatterns = [
   /^this account is already active on another device or browser\.?$/i,
 ]
 
+function isRequestInterrupted(error: unknown) {
+  return isConnectivityError(error) || (error instanceof DOMException && error.name === 'AbortError')
+}
+
 function getAuthStorageCandidates(): Storage[] {
   if (typeof window === 'undefined') {
     return []
@@ -527,6 +531,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
           await verifyBackendSession(storedAuth.token)
         } catch (verificationError) {
+          // A dropped or aborted request (e.g. navigating away mid-check) is not a rejected session: keep it.
+          if (isRequestInterrupted(verificationError)) {
+            if (isMounted) {
+              setIsLoading(false)
+            }
+            return
+          }
           console.error('Session verification failed:', verificationError)
           if (isMounted) {
             clearCurrentSession(
@@ -585,6 +596,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(nextUser)
         persistAuthState(payload, nextUser, storedAuth.refreshToken)
       } catch (initializationError) {
+        if (isRequestInterrupted(initializationError)) {
+          return
+        }
         console.error('Session bootstrap refresh failed:', initializationError)
         if (isMounted) {
           clearCurrentSession(
