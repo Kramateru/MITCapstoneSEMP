@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/app/components/ui/table';
 import { Textarea } from '@/app/components/ui/textarea';
 import { useAuth } from '@/app/context/AuthContext';
+import { compressVideoToFit } from '@/app/lib/compress-video';
 import { deleteModuleAndDependencies } from '@/app/lib/microlearning/client';
 
 import {
@@ -380,6 +381,7 @@ export default function TrainerMicrolearningStudio() {
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [compressingVideo, setCompressingVideo] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [audioUploading, setAudioUploading] = useState(false);
   const [audioProcessing, setAudioProcessing] = useState(false);
@@ -581,15 +583,36 @@ export default function TrainerMicrolearningStudio() {
       return;
     }
     const fileSizeError = getTrainerMediaUploadSizeError(file, moduleForm.module_type);
-    if (fileSizeError) {
+    // Every video is compressed in the browser first; oversized ones are not rejected.
+    const compressFirst = moduleForm.module_type === 'video';
+    if (fileSizeError && !compressFirst) {
       toast.error(fileSizeError);
       return;
     }
     setUploading(true);
     setUploadProgress(0);
     try {
+      let uploadFile = file;
+      if (compressFirst) {
+        setCompressingVideo(true);
+        toast.info('Compressing the video in your browser before upload...');
+        try {
+          const compressed = await compressVideoToFit(file, MAX_TRAINER_MEDIA_UPLOAD_BYTES, (fraction) =>
+            setUploadProgress(Math.round(fraction * 100)),
+          );
+          // Keep the original when re-encoding did not make it smaller.
+          uploadFile = compressed.size < file.size ? compressed : file;
+        } catch (compressionError) {
+          // A video that already fits can still go up as-is.
+          if (fileSizeError) {
+            throw compressionError;
+          }
+        }
+        setCompressingVideo(false);
+        setUploadProgress(0);
+      }
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', uploadFile);
       if (editingModule?.id) {
         formData.append('module_id', editingModule.id);
       }
@@ -617,15 +640,15 @@ export default function TrainerMicrolearningStudio() {
         asset_record_id: typeof payload?.asset_record_id === 'string' ? payload.asset_record_id : '',
         asset_storage_path: typeof payload?.storage_path === 'string' ? payload.storage_path : '',
         asset_bucket_name: typeof payload?.bucket_name === 'string' ? payload.bucket_name : '',
-        asset_content_type: typeof payload?.content_type === 'string' ? payload.content_type : (file.type || ''),
+        asset_content_type: typeof payload?.content_type === 'string' ? payload.content_type : (uploadFile.type || ''),
         asset_signed_url_required: Boolean(payload?.storage_path || payload?.signed_url_required),
-        asset_file_name: typeof payload?.file_name === 'string' ? payload.file_name : file.name,
+        asset_file_name: typeof payload?.file_name === 'string' ? payload.file_name : uploadFile.name,
         asset_file_size:
           typeof payload?.file_size === 'number'
             ? payload.file_size
             : typeof payload?.byte_size === 'number'
               ? payload.byte_size
-              : file.size,
+              : uploadFile.size,
         asset_uploaded_at: typeof payload?.uploaded_at === 'string' ? payload.uploaded_at : new Date().toISOString(),
       }));
       setAssetPreviewUrl(nextPreviewUrl);
@@ -638,6 +661,7 @@ export default function TrainerMicrolearningStudio() {
       toast.error(error instanceof Error ? error.message : 'Asset upload failed.');
     } finally {
       setUploading(false);
+      setCompressingVideo(false);
       setUploadProgress(null);
     }
   }
@@ -1528,15 +1552,17 @@ export default function TrainerMicrolearningStudio() {
                       ) : null}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" onClick={() => { setEditingModule(module); setModuleForm(moduleToForm(module)); setShowModuleDialog(true); }}>
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void removeItem(module.id, module.title)}>
-                        <Trash2 className="size-4 text-rose-600" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => openAssignmentCenter([module.id])} disabled={!mediaReady}>
-                        Assign to Batch
-                      </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="ghost" size="sm" aria-label={`Edit ${module.title}`} onClick={() => { setEditingModule(module); setModuleForm(moduleToForm(module)); setShowModuleDialog(true); }}>
+                          <Pencil className="size-4" />
+                        </Button>
+                        <Button variant="ghost" size="sm" aria-label={`Delete ${module.title}`} onClick={() => void removeItem(module.id, module.title)}>
+                          <Trash2 className="size-4 text-rose-600" />
+                        </Button>
+                        <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={() => openAssignmentCenter([module.id])} disabled={!mediaReady}>
+                          Assign to Batch
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                   );
@@ -1993,7 +2019,9 @@ export default function TrainerMicrolearningStudio() {
                       <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
                         <div className="flex items-center justify-between gap-3 text-sm text-sky-900">
                           <span>
-                            {moduleForm.module_type === 'video'
+                            {compressingVideo
+                              ? 'Compressing video in your browser...'
+                              : moduleForm.module_type === 'video'
                               ? 'Uploading trainer video to Supabase Storage...'
                               : 'Uploading lesson media to Supabase Storage...'}
                           </span>
