@@ -487,6 +487,15 @@
   .dark :is(.border-purple-100, .border-purple-200) { border-color: color-mix(in srgb, #a855f7 35%, var(--border)) !important; }
   .dark :is(.text-purple-700, .text-purple-800, .text-purple-900) { color: #d8b4fe !important; }
 
+  /* Opacity and -200 variants the tint rules above do not list. */
+  .dark :is(.bg-slate-50\/50, .bg-slate-50\/85, .bg-slate-50\/92, .bg-gray-200) { background-color: var(--muted) !important; }
+  .dark .bg-amber-50\/60 { background-color: color-mix(in srgb, #f59e0b 14%, var(--card)) !important; }
+  .dark .bg-emerald-50\/60 { background-color: color-mix(in srgb, #10b981 14%, var(--card)) !important; }
+  .dark .bg-red-200 { background-color: color-mix(in srgb, #ef4444 30%, var(--card)) !important; }
+  .dark .bg-yellow-200 { background-color: color-mix(in srgb, #eab308 30%, var(--card)) !important; }
+  .dark .bg-blue-200 { background-color: color-mix(in srgb, #3b82f6 30%, var(--card)) !important; }
+  .dark :is(.text-cyan-900\/80, .text-cyan-900\/85) { color: #67e8f9 !important; }
+
   /* App labels read in their written case; the certificate keeps its printed caps. */
   :is(.dashboard-page, [data-slot="dialog-content"], [data-slot="sheet-content"]) .uppercase:not(.certificate-preview *) {
     text-transform: none !important;
@@ -521,7 +530,16 @@
   .dark .status-pill-warning { background: color-mix(in srgb, #f59e0b 18%, var(--card)) !important; color: #fcd34d !important; }
   .dark .status-pill-danger { background: color-mix(in srgb, #ef4444 18%, var(--card)) !important; color: #fca5a5 !important; }
   .dark .status-pill-neutral { background: var(--muted) !important; color: var(--muted-foreground) !important; }
-  .dark :is([class*="gradient("][class*="rgba(255,255,255,0.9"], [class*="gradient("][class*="rgba(255,255,255,1)"]) {
+  .dark :is(
+    [class*="gradient("][class*="rgba(255,255,255,0.8"],
+    [class*="gradient("][class*="rgba(255,255,255,0.9"],
+    [class*="gradient("][class*="rgba(255,255,255,1)"],
+    [class*="gradient("][class*="rgba(248,250,252"],
+    [class*="gradient("][class*="rgba(240,249,255"],
+    [class*="gradient("][class*="rgba(239,246,255"],
+    [class*="gradient("][class*="#ffffff"],
+    [class*="gradient("][class*="#fffbeb"]
+  ) {
     background-image: none !important;
     background-color: var(--card) !important;
   }
