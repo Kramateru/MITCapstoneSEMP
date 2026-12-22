@@ -96,9 +96,11 @@ Tracks the work in `improvements.md`. Check items off as they land.
 
 - [x] Deepgram speech-to-text behind both transcription services (`services/deepgram_asr.py`): call simulation (`SpeechAssessmentService`) and microlearning/reading (`SpeechToTextService`). Used first when `DEEPGRAM_API_KEY` is set; on failure the next provider runs (`SpeechToTextService` auto mode now falls through instead of stopping at its first pick). No keyterm prompting (would inflate keyword scores). Demo mode blanks the key. `backend/tests/test_deepgram_asr.py`. Not yet tried against the live API (no key). TTS unchanged
 - [ ] Compare providers on real recordings: languages, voices, streaming, latency, cost, quality
+  - [x] `backend/scripts/compare_speech_providers.py <folder> [--out report.md]`: runs every configured provider over the recordings; latency, real-time factor, words, confidence, WER vs `<name>.txt` reference or between providers
+  - [x] Deepgram live on the 10 MITSAMPLES calls (23 min audio): all transcribed, 2.3-5.4 s per file (RTF 0.01-0.10), transcripts read correctly, ring tone gives empty text. Confidence shows 1.00 (Deepgram's top-alternative score; not useful for ranking)
+  - [ ] Second provider for the comparison (Google credentials or `OPENAI_API_KEY`) and reference transcripts for WER
 - [x] Keep Azure pronunciation assessment (decided; Deepgram has no pronunciation scoring)
 - [x] Tests for configured, unavailable, failing providers and fallback; keys server-side (`backend/tests/test_speech_fallback.py`, also scans frontend for `NEXT_PUBLIC_*` secrets)
-- Provider comparison still needs real recordings
 
 ## 10. Code structure
 

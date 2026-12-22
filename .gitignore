@@ -20,3 +20,6 @@ runtime-logs/
 
 # Demo mode SQLite database (run-demo.cmd)
 backend/demo/
+
+# Local MIT sample files (not for the repo)
+/MITSAMPLES/
