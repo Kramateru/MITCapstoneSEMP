@@ -13,22 +13,24 @@ services:
         value: 3.12.0
       - key: USE_LOCAL_SQLITE
         value: "0"
+      # Singapore Supabase session pooler: postgresql://postgres.umulsbhvlivsmmrkoxsa:<password>@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
-        sync: false
+        value: https://umulsbhvlivsmmrkoxsa.supabase.co
       - key: NEXT_PUBLIC_SUPABASE_URL
-        sync: false
+        value: https://umulsbhvlivsmmrkoxsa.supabase.co
       - key: VITE_SUPABASE_URL
-        sync: false
+        value: https://umulsbhvlivsmmrkoxsa.supabase.co
       - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
+        value: sb_publishable_8ONENieCT4F2T_LhfhHIgQ_fLoPPMET
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-        sync: false
+        value: sb_publishable_8ONENieCT4F2T_LhfhHIgQ_fLoPPMET
       - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
-        sync: false
+        value: sb_publishable_8ONENieCT4F2T_LhfhHIgQ_fLoPPMET
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
-        sync: false
+        value: sb_publishable_8ONENieCT4F2T_LhfhHIgQ_fLoPPMET
+      # Supabase secret key (sb_secret_...). Server only: never put it in a NEXT_PUBLIC_ or VITE_ variable.
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: SUPABASE_SERVICE_KEY
