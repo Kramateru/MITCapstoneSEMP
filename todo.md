@@ -98,6 +98,7 @@ Tracks the work in `improvements.md`. Check items off as they land.
 - [ ] Compare providers on real recordings: languages, voices, streaming, latency, cost, quality
   - [x] `backend/scripts/compare_speech_providers.py <folder> [--out report.md]`: runs every configured provider over the recordings; latency, real-time factor, words, confidence, WER vs `<name>.txt` reference or between providers
   - [x] Deepgram live on the 10 MITSAMPLES calls (23 min audio): all transcribed, 2.3-5.4 s per file (RTF 0.01-0.10), transcripts read correctly, ring tone gives empty text. Confidence shows 1.00 (Deepgram's top-alternative score; not useful for ranking)
+  - [x] TTS -> STT round trip (2026-12-22): Windows SAPI voice (no Gemini/Azure/OpenAI TTS key set) -> Deepgram, 4 call-centre phrases, 0% WER each; TTS 0.8-1.3 s, STT 1.9-4.3 s. Call simulation path (`SpeechAssessmentService`) also picks Deepgram on a sample call. Render (Linux) has no SAPI: server TTS there needs a Gemini, Azure or OpenAI key, else browser voice
   - [ ] Second provider for the comparison (Google credentials or `OPENAI_API_KEY`) and reference transcripts for WER
 - [x] Keep Azure pronunciation assessment (decided; Deepgram has no pronunciation scoring)
 - [x] Tests for configured, unavailable, failing providers and fallback; keys server-side (`backend/tests/test_speech_fallback.py`, also scans frontend for `NEXT_PUBLIC_*` secrets)
