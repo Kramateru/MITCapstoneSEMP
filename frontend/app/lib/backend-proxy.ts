@@ -280,13 +280,17 @@ export async function fetchBackendPath(
   init: RequestInit = {},
   options: { search?: string; hostnames?: string[] } = {},
 ) {
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  // A query written into `path` must go to `search`; assigning it to pathname would encode '?' as %3F.
+  const queryIndex = path.indexOf('?')
+  const pathOnly = queryIndex >= 0 ? path.slice(0, queryIndex) : path
+  const inlineSearch = queryIndex >= 0 ? path.slice(queryIndex) : ''
+  const normalizedPath = pathOnly.startsWith('/') ? pathOnly : `/${pathOnly}`
 
   return fetchAcrossBackendCandidates(
     (baseUrl) => {
       const targetUrl = new URL(baseUrl)
       targetUrl.pathname = normalizedPath
-      targetUrl.search = options.search || ''
+      targetUrl.search = options.search || inlineSearch
       return targetUrl.toString()
     },
     init,

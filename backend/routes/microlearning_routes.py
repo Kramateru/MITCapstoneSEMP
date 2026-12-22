@@ -765,13 +765,13 @@ def _require_supabase_storage() -> Any:
 
 class ModuleCreateRequest(BaseModel):
     title: str
-    description: Optional[str]
+    description: Optional[str] = None
     category: str  # Video, Quiz, Flashcard, Infographic, Case Study, Audio
     module_type: Optional[str] = None
     duration_minutes: int
     passing_score: int
-    skill_focus: Optional[str]
-    content_url: Optional[str]
+    skill_focus: Optional[str] = None
+    content_url: Optional[str] = None
     content_data: Optional[dict] = {}
     exercises: Optional[list] = []
     difficulty: Optional[str] = "basic"
@@ -782,20 +782,20 @@ class ModuleCreateRequest(BaseModel):
 
 
 class ModuleUpdateRequest(BaseModel):
-    title: Optional[str]
-    description: Optional[str]
-    category: Optional[str]  # Video, Quiz, Flashcard, Infographic, Case Study, Audio
+    title: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None  # Video, Quiz, Flashcard, Infographic, Case Study, Audio
     module_type: Optional[str] = None
-    duration_minutes: Optional[int]
-    passing_score: Optional[int]
-    skill_focus: Optional[str]
-    content_url: Optional[str]
-    content_data: Optional[dict]
-    exercises: Optional[list]
-    difficulty: Optional[str]
-    is_active: Optional[bool]
-    topic_category_id: Optional[str]
-    assessment_method_id: Optional[str]
+    duration_minutes: Optional[int] = None
+    passing_score: Optional[int] = None
+    skill_focus: Optional[str] = None
+    content_url: Optional[str] = None
+    content_data: Optional[dict] = None
+    exercises: Optional[list] = None
+    difficulty: Optional[str] = None
+    is_active: Optional[bool] = None
+    topic_category_id: Optional[str] = None
+    assessment_method_id: Optional[str] = None
     # Audio-specific fields
     audio_url: Optional[str] = None
     audio_transcript: Optional[str] = None
@@ -805,14 +805,14 @@ class ModuleUpdateRequest(BaseModel):
 
 
 class AssignRequest(BaseModel):
-    batch_id: Optional[str]
+    batch_id: Optional[str] = None
     trainee_ids: Optional[List[str]] = []
-    due_date: Optional[datetime]
+    due_date: Optional[datetime] = None
 
 
 class CompleteRequest(BaseModel):
     completion_percentage: int
-    notes: Optional[str]
+    notes: Optional[str] = None
 
 
 def require_trainer(user: User):
