@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import shutil
 import subprocess
 import tempfile
 from datetime import datetime
@@ -75,24 +76,19 @@ def _env_flag(name: str, default: bool = False) -> bool:
     return normalized in {"1", "true", "yes", "on"}
 
 
+def _espeak_binary() -> Optional[str]:
+    return shutil.which("espeak-ng") or shutil.which("espeak")
+
+
 def _default_local_tts_enabled() -> bool:
     normalized = normalize_env_value(os.getenv("ENABLE_LOCAL_TTS")).lower()
     if normalized in {"0", "false", "no", "off"}:
         return False
 
-    # Offline local fallback is meant for local desktop development, not Render/Linux containers.
-    is_render = normalize_env_value(os.getenv("RENDER")).lower() in {"1", "true", "yes", "on"}
-    is_docker = os.path.exists("/.dockerenv")
-    if is_render or is_docker or os.name != "nt":
-        if normalized in {"1", "true", "yes", "on"}:
-            logger.info(
-                "Ignoring ENABLE_LOCAL_TTS because offline server-side fallback is only supported in local Windows development."
-            )
-        return False
-
-    # Default to enabled for local Windows development so trainer-generated member audio
-    # still works when Gemini/Azure/OpenAI speech is unavailable.
-    return True
+    # Windows dev uses native SAPI; Linux/Docker (Render) uses the espeak CLI installed in the image.
+    if os.name == "nt":
+        return True
+    return bool(_espeak_binary())
 
 
 class TTSService:
@@ -179,7 +175,7 @@ class TTSService:
     def _local_tts_available(self) -> bool:
         if not self.enable_local_tts:
             return False
-        if self._windows_sapi_available():
+        if self._windows_sapi_available() or _espeak_binary():
             return True
         try:
             import pyttsx3  # noqa: F401
@@ -545,6 +541,48 @@ try {{
             except OSError:
                 logger.warning("Unable to remove temporary Windows SAPI audio file: %s", temp_path)
 
+    def _synthesize_espeak(self, text: str) -> Optional[dict[str, Any]]:
+        binary = _espeak_binary()
+        if not binary or not text.strip():
+            return None
+
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            temp_path = tmp.name
+        try:
+            # Text goes through stdin so it is never parsed as CLI flags.
+            completed = subprocess.run(
+                [binary, "-v", "en-us", "-s", "150", "-w", temp_path, "--stdin"],
+                input=text,
+                capture_output=True,
+                text=True,
+                timeout=90,
+                check=False,
+            )
+            if completed.returncode != 0:
+                raise RuntimeError((completed.stderr or completed.stdout or "").strip() or "espeak synthesis failed.")
+
+            with open(temp_path, "rb") as audio_file:
+                audio_bytes = audio_file.read()
+            if len(audio_bytes) <= 64:
+                raise RuntimeError("espeak created an empty or invalid audio file.")
+
+            return {
+                "audio_url": None,
+                "audio_base64": base64.b64encode(audio_bytes).decode("utf-8"),
+                "audio_bytes": audio_bytes,
+                "audio_content_type": "audio/wav",
+                "audio_extension": "wav",
+                "duration": len(audio_bytes) / 44100,  # espeak writes 22050 Hz 16-bit mono
+                "provider": "espeak",
+                "error": None,
+            }
+        finally:
+            try:
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
+            except OSError:
+                logger.warning("Unable to remove temporary espeak audio file: %s", temp_path)
+
     async def _fallback_tts(self, text: str) -> dict[str, Any]:
         """Fallback TTS using native Windows SAPI, then pyttsx3."""
         if not self.enable_local_tts:
@@ -567,6 +605,14 @@ try {{
         except Exception as exc:
             windows_error = str(exc)
             logger.warning("Windows SAPI fallback TTS failed: %s", exc)
+
+        try:
+            espeak_result = self._synthesize_espeak(text)
+            if espeak_result:
+                return espeak_result
+        except Exception as exc:
+            windows_error = " | ".join(part for part in [windows_error, str(exc)] if part)
+            logger.warning("espeak fallback TTS failed: %s", exc)
 
         try:
             import pyttsx3

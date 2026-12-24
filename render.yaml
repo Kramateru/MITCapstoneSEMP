@@ -57,7 +57,7 @@ services:
         sync: false
         optional: true
       - key: ENABLE_LOCAL_TTS
-        value: "0"
+        value: "1"
       - key: ALLOW_LOCAL_MEDIA_FALLBACK
         value: "0"
 
