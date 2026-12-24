@@ -3221,14 +3221,14 @@ export default function TrainerSimFloorPage() {
           <CardContent>
             <div className="grid gap-4 xl:grid-cols-2">
               <div className="rounded-3xl border bg-white p-5 shadow-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-[14rem] flex-1">
                     <h3 className="text-base font-semibold text-slate-950">Ringer Audio</h3>
                     <p className="mt-1 text-sm text-slate-500">
                       Plays when the trainee starts a scenario and receives the incoming mock call.
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="flex shrink-0 gap-2 [&_button]:whitespace-nowrap">
                     <Button
                       type="button"
                       variant="outline"
@@ -3311,14 +3311,14 @@ export default function TrainerSimFloorPage() {
               </div>
 
               <div className="rounded-3xl border bg-white p-5 shadow-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-[14rem] flex-1">
                     <h3 className="text-base font-semibold text-slate-950">Hold Audio</h3>
                     <p className="mt-1 text-sm text-slate-500">
                       Plays whenever the trainee places the caller on hold before the Member response continues.
                     </p>
                   </div>
-                  <div className="flex flex-col gap-2 sm:flex-row">
+                  <div className="flex shrink-0 gap-2 [&_button]:whitespace-nowrap">
                     <Button
                       type="button"
                       variant="outline"
@@ -4261,7 +4261,7 @@ export default function TrainerSimFloorPage() {
                       Use Actor, Script, Score, and Scenario Group rows. Keep at least 5 completed rows, and generate Member audio for hold playback.
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => addScenarioRow()}>
+                  <Button variant="outline" size="sm" className="shrink-0 whitespace-nowrap" onClick={() => addScenarioRow()}>
                     <Plus className="mr-2 h-4 w-4" />
                     Add Script
                   </Button>
@@ -4308,8 +4308,8 @@ export default function TrainerSimFloorPage() {
                       </Button>
                     </div>
 
-                    <div className="grid gap-4 xl:grid-cols-2">
-                      <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-[minmax(7rem,1fr)_minmax(6rem,1fr)_minmax(6rem,1fr)] gap-4">
                         <div className="space-y-2">
                           <Label>Actor</Label>
                           <Select value={normalizeScenarioRowActor(row.actor_name)} onValueChange={(value) => updateScenarioRow(index, 'actor_name', value)}>
@@ -4338,7 +4338,7 @@ export default function TrainerSimFloorPage() {
                             min="0"
                             value={row.score}
                             onChange={(event) => updateScenarioRow(index, 'score', event.target.value)}
-                            placeholder={memberRow ? '0 or optional weight' : '0-100'}
+                            placeholder={memberRow ? 'Optional' : '0-100'}
                           />
                         </div>
                       </div>
@@ -4356,14 +4356,14 @@ export default function TrainerSimFloorPage() {
 
                     {memberRow ? (
                       <div className="rounded-2xl border border-cyan-200 bg-cyan-50/70 p-4">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-col gap-3">
                           <div>
                             <div className="text-sm font-medium text-cyan-950">Member AI Speech</div>
                             <p className="mt-1 text-xs text-cyan-900/80">
                               Upload trainer audio or generate server-side speech for this Member row. Each Member response must have a stored audio asset before trainees can launch the live call flow.
                             </p>
                           </div>
-                          <div className="flex flex-col gap-2 sm:flex-row">
+                          <div className="flex flex-wrap gap-2 [&_button]:whitespace-nowrap">
                             <Button
                               type="button"
                               variant="outline"

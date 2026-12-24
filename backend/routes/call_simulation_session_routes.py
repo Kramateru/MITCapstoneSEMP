@@ -443,6 +443,8 @@ async def synthesize_member_speech(
     duration = float(audio_result.get("duration") or 0.0)
     provider = str(audio_result.get("provider") or "").strip() or ("gemini" if gemini_tts_engine.is_available() else "browser_fallback")
     provider_error = str(audio_result.get("error") or "").strip() or None
+    # Local Kitten audio reports "kitten_tts:<voice>"; cloud audio uses the requested Gemini voice.
+    voice_label = provider.split(":", 1)[1] if provider.startswith("kitten_tts:") else "Puck"
     fallback_mode = str(audio_result.get("fallback_mode") or "").strip() or None
 
     storage_mode = "inline"
@@ -643,13 +645,13 @@ async def synthesize_member_speech(
                         file_name=filename,
                         file_type=audio_content_type,
                         file_size=len(upload_bytes),
-                        voice_used="Puck",
+                        voice_used=voice_label,
                         provider=provider,
                         generated_text=normalized_text,
                         asset_metadata={
                             "storage_mode": storage_mode,
                             "scope": "shared",
-                            "voice_type": "Puck",
+                            "voice_type": voice_label,
                             "language": "en-US",
                             "duration": round(max(duration, 0.0), 2),
                         },
@@ -682,12 +684,12 @@ async def synthesize_member_speech(
                     file_name=filename,
                     file_type=audio_content_type,
                     file_size=len(upload_bytes),
-                    voice_used="Puck",
+                    voice_used=voice_label,
                     provider=provider,
                     generated_text=normalized_text,
                     asset_metadata={
                         "storage_mode": storage_mode,
-                        "voice_type": "Puck",
+                        "voice_type": voice_label,
                         "language": "en-US",
                         "duration": round(max(duration, 0.0), 2),
                     },
@@ -722,7 +724,7 @@ async def synthesize_member_speech(
                     "asset_kind": normalized_asset_kind,
                     "audio_url": uploaded_audio_url,
                     "provider": provider,
-                    "voice_type": "Puck",
+                    "voice_type": voice_label,
                     "language": "en-US",
                     "duration": round(max(duration, 0.0), 2),
                     "bucket_name": getattr(audio_asset, "bucket_name", None),
