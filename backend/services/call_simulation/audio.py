@@ -179,6 +179,8 @@ def _resolve_call_simulation_storage_location(public_url: Optional[str]) -> tupl
         supabase.call_simulation_bucket_name,
         supabase.call_simulation_asset_bucket_name,
         supabase.microlearning_bucket_name,
+        # Older trainer uploads (ringer, hold, member steps) live in this bucket.
+        "call-simulation-audio",
     ):
         marker = f"/storage/v1/object/public/{bucket_name}/"
         if marker not in parsed_path:

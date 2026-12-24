@@ -207,7 +207,7 @@ export function ReadingResultsDisplay({ attemptId, onClose }: ReadingResultsDisp
               {results.audio_url ? (
                 <div className="border-t pt-4">
                   <h3 className="mb-3 font-semibold">Recording Playback</h3>
-                  <audio controls className="w-full" src={results.audio_url} />
+                  <audio controls preload="metadata" className="w-full" src={results.audio_url} />
                 </div>
               ) : null}
             </CardContent>

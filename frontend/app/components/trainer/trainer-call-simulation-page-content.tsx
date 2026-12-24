@@ -4430,7 +4430,7 @@ export default function TrainerSimFloorPage() {
                             Supported uploads: MP3, WAV, OGG, or M4A up to 50 MB.
                           </p>
                           {row.audio_url ? (
-                            <audio controls className="w-full" src={row.audio_url}>
+                            <audio controls preload="none" className="w-full" src={row.audio_url}>
                               Your browser does not support audio preview.
                             </audio>
                           ) : null}
@@ -4905,6 +4905,7 @@ export default function TrainerSimFloorPage() {
                   <audio
                     ref={sessionAudioRef}
                     controls
+                    preload="metadata"
                     className="mt-3 w-full"
                     src={selectedInteractionPlaybackUrl || selectedInteraction.audio_url}
                     onTimeUpdate={(event) => setPlaybackTime(event.currentTarget.currentTime || 0)}
@@ -4945,7 +4946,7 @@ export default function TrainerSimFloorPage() {
                         </div>
                       ) : null}
                       {typeof turn.audio_url === 'string' && turn.audio_url ? (
-                        <audio controls className="mt-3 w-full" src={turn.audio_url}>
+                        <audio controls preload="none" className="mt-3 w-full" src={turn.audio_url}>
                           Your browser does not support the audio player.
                         </audio>
                       ) : null}

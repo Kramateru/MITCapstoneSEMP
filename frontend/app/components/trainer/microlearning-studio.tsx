@@ -2052,7 +2052,7 @@ export default function TrainerMicrolearningStudio() {
                           </div>
                         </div>
                       ) : trainerShowsDirectVideoPreview ? (
-                        <video controls className="mt-3 w-full rounded-lg border" src={trainerDirectVideoPreviewUrl} />
+                        <video controls preload="metadata" className="mt-3 w-full rounded-lg border" src={trainerDirectVideoPreviewUrl} />
                       ) : (
                         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
                           External lesson reference saved. Trainees will open the same link from their microlearning workspace.
@@ -2165,7 +2165,7 @@ export default function TrainerMicrolearningStudio() {
                     <div className="mt-4 space-y-3">
                       <div className="rounded-lg border bg-white p-3">
                         <div className="text-xs uppercase tracking-wide text-muted-foreground">Audio Preview</div>
-                        <audio controls className="mt-2 w-full" src={audioPreviewUrl || moduleForm.content_url} />
+                        <audio controls preload="metadata" className="mt-2 w-full" src={audioPreviewUrl || moduleForm.content_url} />
                       </div>
                       
                       <div className="flex gap-2">
