@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from ..config_validation import is_usable_azure_speech_key, normalize_env_value
 from .gemini_tts import GeminiTextToSpeechEngine
-from .kitten_tts import kitten_tts_installed, kitten_voice, synthesize_kitten_wav
+from .kitten_tts import is_kitten_voice, kitten_tts_installed, kitten_voice, synthesize_kitten_wav
 
 # Lazy-load Azure Speech and OpenAI SDKs at runtime to reduce startup cost
 _azure_speech = None
@@ -226,6 +226,11 @@ class TTSService:
                 "error": "Text is required.",
             }
 
+        # A Kitten voice name only applies to the local engine; cloud providers keep their own defaults.
+        local_voice = voice_name if is_kitten_voice(voice_name) else None
+        if local_voice:
+            voice_name = None
+
         # Try Gemini TTS first
         gemini_error: Optional[str] = None
         if self.gemini_tts.is_available():
@@ -313,7 +318,7 @@ class TTSService:
             }
 
         # Fallback to native Windows SAPI or pyttsx3 only for local development.
-        fallback_result = await self._fallback_tts(text)
+        fallback_result = await self._fallback_tts(text, local_voice)
         if fallback_result.get("audio_bytes") or fallback_result.get("audio_base64"):
             if not fallback_result.get("error"):
                 fallback_result["error"] = " | ".join(
@@ -367,7 +372,7 @@ class TTSService:
             return result
 
         try:
-            fallback_result = await self._fallback_tts(text)
+            fallback_result = await self._fallback_tts(text, voice_name if is_kitten_voice(voice_name) else None)
         except Exception as exc:
             logger.warning("Persistable local TTS fallback failed: %s", exc)
             return result
@@ -584,7 +589,7 @@ try {{
             except OSError:
                 logger.warning("Unable to remove temporary espeak audio file: %s", temp_path)
 
-    async def _fallback_tts(self, text: str) -> dict[str, Any]:
+    async def _fallback_tts(self, text: str, voice: Optional[str] = None) -> dict[str, Any]:
         """Fallback TTS using native Windows SAPI, then pyttsx3."""
         if not self.enable_local_tts:
             return {
@@ -601,7 +606,8 @@ try {{
         windows_error: Optional[str] = None
         if kitten_tts_installed():
             try:
-                audio_bytes = synthesize_kitten_wav(text)
+                resolved_voice = voice or kitten_voice()
+                audio_bytes = synthesize_kitten_wav(text, resolved_voice)
                 return {
                     "audio_url": None,
                     "audio_base64": base64.b64encode(audio_bytes).decode("utf-8"),
@@ -609,7 +615,7 @@ try {{
                     "audio_content_type": "audio/wav",
                     "audio_extension": "wav",
                     "duration": len(audio_bytes) / 48000,  # 24 kHz 16-bit mono
-                    "provider": f"kitten_tts:{kitten_voice()}",
+                    "provider": f"kitten_tts:{resolved_voice}",
                     "error": None,
                 }
             except Exception as exc:

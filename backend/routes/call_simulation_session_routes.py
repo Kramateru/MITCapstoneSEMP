@@ -6,6 +6,7 @@ which imports this module at its end, so route order and URLs are unchanged.
 
 from __future__ import annotations
 
+from ..services.call_simulation.audio import _find_reusable_generated_audio
 from .call_simulation_routes import (  # noqa: F401
     Any,
     Batch,
@@ -373,6 +374,7 @@ async def synthesize_member_speech(
     step_number: Optional[int] = Query(None, ge=1),
     asset_kind: str = Query("member-step"),
     replace_audio_url: Optional[str] = Query(None),
+    voice: Optional[str] = Query(None),
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
 ):
@@ -409,12 +411,30 @@ async def synthesize_member_speech(
         persist = False
 
     try:
-        synthesis_fn = text_to_speech_for_persistence if persist else text_to_speech
-        audio_result = await synthesis_fn(
-            normalized_text,
-            voice_name="Puck",
-            speaking_style="professional",
-        )
+        audio_result = None
+        if persist and is_trainer_request:
+            # Same text and same voice already generated: reuse those bytes instead of synthesizing again.
+            reused = await _find_reusable_generated_audio(
+                db, trainer_id=str(current_user.id), text_value=normalized_text, voice_name=voice
+            )
+            if reused:
+                audio_result = {
+                    "audio_url": None,
+                    "audio_base64": None,
+                    "audio_bytes": reused["audio_bytes"],
+                    "audio_content_type": reused["content_type"],
+                    "audio_extension": reused["extension"],
+                    "duration": reused["duration"],
+                    "provider": reused["provider"],
+                    "error": None,
+                }
+        if audio_result is None:
+            synthesis_fn = text_to_speech_for_persistence if persist else text_to_speech
+            audio_result = await synthesis_fn(
+                normalized_text,
+                voice_name=(voice or "").strip() or "Puck",
+                speaking_style="professional",
+            )
     except Exception as exc:
         if persist:
             logger.warning("Call simulation TTS synthesis failed for persisted audio: %s", exc)

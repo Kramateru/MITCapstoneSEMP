@@ -30,8 +30,31 @@ _model_error: Optional[str] = None
 _lock = threading.Lock()
 
 
+# English voices of Kitten TTS 2 Pico, with plain descriptions for the trainer voice picker.
+KITTEN_VOICES: dict[str, str] = {
+    "Eleanor": "Female, calm and steady",
+    "Edith": "Female, soft and older",
+    "Otis": "Male, deep and warm",
+    "Frank": "Male, gravelly and older",
+}
+VOICE_SAMPLE_TEXT = "Hi, thank you for calling. I'd like to check the balance on my benefits, please."
+_sample_cache: dict[str, bytes] = {}
+
+
+def is_kitten_voice(name: Optional[str]) -> bool:
+    return str(name or "").strip() in KITTEN_VOICES
+
+
 def kitten_voice() -> str:
-    return normalize_env_value(os.getenv("KITTEN_TTS_VOICE")) or "Eleanor"
+    configured = normalize_env_value(os.getenv("KITTEN_TTS_VOICE"))
+    return configured if is_kitten_voice(configured) else "Eleanor"
+
+
+def kitten_voice_sample(voice: str) -> bytes:
+    """WAV of a fixed sentence in one voice, cached so repeated previews cost nothing."""
+    if voice not in _sample_cache:
+        _sample_cache[voice] = synthesize_kitten_wav(VOICE_SAMPLE_TEXT, voice)
+    return _sample_cache[voice]
 
 
 def _patch_english_fallback() -> None:

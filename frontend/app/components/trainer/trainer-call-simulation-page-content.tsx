@@ -17,6 +17,7 @@ import { trainerSidebarItems } from '@/app/trainer/nav';
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { LoadErrorPanel } from '@/app/components/ui/dashboard-kit';
+import { TtsVoicePicker } from '@/app/components/trainer/tts-voice-picker';
 
 const AlertTriangle = (props: any) => <LazyIcon name="AlertTriangle" {...props} />;
 const CheckCircle2 = (props: any) => <LazyIcon name="CheckCircle2" {...props} />;
@@ -275,6 +276,7 @@ interface ScenarioFormState {
   hold_audio_url: string;
   use_shared_ringer_audio: boolean;
   use_shared_hold_audio: boolean;
+  tts_voice: string;
   rows: ScenarioRowForm[];
 }
 
@@ -432,6 +434,7 @@ const createDefaultScenarioForm = (): ScenarioFormState => ({
   hold_audio_url: '',
   use_shared_ringer_audio: true,
   use_shared_hold_audio: true,
+  tts_voice: '',
   rows: createStarterScenarioRows(),
 });
 
@@ -865,6 +868,7 @@ function createScenarioFormFromScenario(scenario: Scenario): ScenarioFormState {
     hold_audio_url: String(scenario.hold_audio_url || ''),
     use_shared_ringer_audio: readBooleanFlag(scenarioConfig.use_shared_ringer_audio, true),
     use_shared_hold_audio: readBooleanFlag(scenarioConfig.use_shared_hold_audio, true),
+    tts_voice: String(readString(scenarioConfig.tts_voice) || ''),
     rows: sourceRows.length > 0 ? sourceRows : [createScenarioRow()],
   };
 }
@@ -1060,6 +1064,7 @@ export default function TrainerSimFloorPage() {
   const [memberSpeechGenerationSummary, setMemberSpeechGenerationSummary] = useState<ScenarioSpeechGenerationResponse | null>(null);
   // Ringer and Hold audio generation
   const [ringerSpeechText, setRingerSpeechText] = useState('');
+  const [callAudioVoice, setCallAudioVoice] = useState('');
   const [holdSpeechText, setHoldSpeechText] = useState('');
   const [generatingRingerSpeech, setGeneratingRingerSpeech] = useState(false);
   const [generatingHoldSpeech, setGeneratingHoldSpeech] = useState(false);
@@ -1139,8 +1144,13 @@ export default function TrainerSimFloorPage() {
     }
     const asset = scenarioAudioAssets.find((entry) => entry.public_url === audioUrl && entry.is_active);
     const recordedText = String(asset?.generated_text || '').trim();
-    return !recordedText || recordedText === String(row.script || '').trim();
-  }, [isSupabaseManagedScenarioAudioUrl, scenarioAudioAssets]);
+    if (recordedText && recordedText !== String(row.script || '').trim()) {
+      return false;
+    }
+    // Local Kitten audio in another voice than the scenario's chosen voice is stale too.
+    const recordedVoice = String(asset?.provider || '').startsWith('kitten_tts:') ? String(asset?.provider).slice('kitten_tts:'.length) : '';
+    return !recordedVoice || !scenarioForm.tts_voice || recordedVoice === scenarioForm.tts_voice;
+  }, [isSupabaseManagedScenarioAudioUrl, scenarioAudioAssets, scenarioForm.tts_voice]);
 
   const deleteDraftScenarioAudioAsset = useCallback(async (
     asset: CallSimulationAudioAssetRecord,
@@ -1891,6 +1901,7 @@ export default function TrainerSimFloorPage() {
           require_hold_before_member_response: true,
           use_shared_ringer_audio: scenarioForm.use_shared_ringer_audio,
           use_shared_hold_audio: scenarioForm.use_shared_hold_audio,
+          tts_voice: scenarioForm.tts_voice || null,
         },
         difficulty: scenarioForm.difficulty || 'intermediate',
         ringer_audio_url: scenarioForm.use_shared_ringer_audio ? null : (scenarioForm.ringer_audio_url.trim() || null),
@@ -2519,6 +2530,9 @@ export default function TrainerSimFloorPage() {
       if (editingScenarioId) {
         params.set('scenario_id', editingScenarioId);
       }
+      if (scenarioForm.tts_voice) {
+        params.set('voice', scenarioForm.tts_voice);
+      }
       const managedReplaceAudioUrl = getManagedAudioReplacementUrl(replaceAudioUrl);
       if (managedReplaceAudioUrl) {
         params.set('replace_audio_url', managedReplaceAudioUrl);
@@ -2567,7 +2581,7 @@ export default function TrainerSimFloorPage() {
         fallbackMode: payload?.fallback_mode || null,
         audioAsset: payload?.audio_asset || null,
       };
-    }, [authedFetch, editingScenarioId, isSupabaseManagedScenarioAudioUrl, scenarioForm.rows]);
+    }, [authedFetch, editingScenarioId, isSupabaseManagedScenarioAudioUrl, scenarioForm.rows, scenarioForm.tts_voice]);
 
   const handleGenerateMemberSpeech = useCallback(async (rowIndex: number) => {
     const row = scenarioForm.rows[rowIndex];
@@ -2686,6 +2700,7 @@ export default function TrainerSimFloorPage() {
           regenerate_all: regenerateAll,
           retry_failed_only: Boolean(options?.retryFailedOnly),
           max_attempts: 3,
+          voice: scenarioForm.tts_voice || undefined,
         }),
       });
       const payload = (await response.json().catch(() => null)) as ScenarioSpeechGenerationResponse | null;
@@ -2739,7 +2754,7 @@ export default function TrainerSimFloorPage() {
       setIsGeneratingAllMemberSpeech(false);
       setMemberSpeechGenerationProgress(null);
     }
-  }, [authedFetch, editingScenarioId, fetchScenarioAudioAssets, isMemberAudioCurrent, scenarioForm.rows, upsertScenarioAudioAsset]);
+  }, [authedFetch, editingScenarioId, fetchScenarioAudioAssets, isMemberAudioCurrent, scenarioForm.rows, scenarioForm.tts_voice, upsertScenarioAudioAsset]);
 
   const handleGenerateAllMemberSpeech = useCallback(async (options?: { retryFailedOnly?: boolean }) => {
     if (editingScenarioId) {
@@ -2841,6 +2856,9 @@ export default function TrainerSimFloorPage() {
         require_supabase: 'true',
         asset_kind: 'ringer',
       });
+      if (callAudioVoice) {
+        params.set('voice', callAudioVoice);
+      }
 
       const response = await authedFetch(`/api/call-simulation/tts?${params.toString()}`, {
         method: 'POST',
@@ -2882,7 +2900,7 @@ export default function TrainerSimFloorPage() {
     } finally {
       setGeneratingRingerSpeech(false);
     }
-  }, [ringerSpeechText, authedFetch, handleSaveCallTone, fetchSharedAudioAssets]);
+  }, [ringerSpeechText, callAudioVoice, authedFetch, handleSaveCallTone, fetchSharedAudioAssets]);
 
   // Handler for generating hold audio from text
   const handleGenerateHoldSpeech = useCallback(async () => {
@@ -2899,6 +2917,9 @@ export default function TrainerSimFloorPage() {
         require_supabase: 'true',
         asset_kind: 'hold',
       });
+      if (callAudioVoice) {
+        params.set('voice', callAudioVoice);
+      }
 
       const response = await authedFetch(`/api/call-simulation/tts?${params.toString()}`, {
         method: 'POST',
@@ -2940,7 +2961,7 @@ export default function TrainerSimFloorPage() {
     } finally {
       setGeneratingHoldSpeech(false);
     }
-  }, [holdSpeechText, authedFetch, handleSaveCallTone, fetchSharedAudioAssets]);
+  }, [holdSpeechText, callAudioVoice, authedFetch, handleSaveCallTone, fetchSharedAudioAssets]);
 
   const handleBulkFileSelected = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -3903,6 +3924,16 @@ export default function TrainerSimFloorPage() {
                     <Badge variant="secondary" className="w-fit bg-white text-cyan-950">
                       {memberAudioReadyCount}/{memberRowsWithScriptCount || memberRows.length || 0} ready
                     </Badge>
+                  </div>
+                  <div className="mt-3">
+                    <TtsVoicePicker
+                      id="scenario-member-voice"
+                      label="Member voice"
+                      authedFetch={authedFetch}
+                      value={scenarioForm.tts_voice}
+                      onChange={(voice) => setScenarioForm((previous) => ({ ...previous, tts_voice: voice }))}
+                      disabled={isGeneratingAllMemberSpeech}
+                    />
                   </div>
                   {memberSpeechGenerationSummary ? (
                     <div className="mt-3 rounded-xl border border-cyan-200/70 bg-white/82 p-3 text-xs text-cyan-950">
@@ -5289,6 +5320,13 @@ export default function TrainerSimFloorPage() {
                 This text will be converted to AI speech and saved to Supabase for all trainees.
               </p>
             </div>
+            <TtsVoicePicker
+              id="ringer-speech-voice"
+              authedFetch={authedFetch}
+              value={callAudioVoice}
+              onChange={setCallAudioVoice}
+              disabled={generatingRingerSpeech}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowRingerSpeechDialog(false)} disabled={generatingRingerSpeech}>
@@ -5326,6 +5364,13 @@ export default function TrainerSimFloorPage() {
                 This text will be converted to AI speech and saved to Supabase for all trainees.
               </p>
             </div>
+            <TtsVoicePicker
+              id="hold-speech-voice"
+              authedFetch={authedFetch}
+              value={callAudioVoice}
+              onChange={setCallAudioVoice}
+              disabled={generatingHoldSpeech}
+            />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowHoldSpeechDialog(false)} disabled={generatingHoldSpeech}>

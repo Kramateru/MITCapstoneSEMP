@@ -7,13 +7,16 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 import os
 import re
 import uuid
 from backend.models import CallSimulationAudioAsset, Scenario, ScenarioFlow
 from backend.schemas import CallSimulationAudioAssetResponse, CallSimulationScenarioStepResponse
+from backend.services.kitten_tts import is_kitten_voice, kitten_voice
 from backend.services.tts_service import get_tts_service, text_to_speech_for_persistence
 from backend.supabase_client import get_supabase_client
+import requests
 from base64 import b64decode
 from datetime import datetime
 from fastapi import HTTPException, UploadFile
@@ -21,6 +24,8 @@ from sqlalchemy.orm import Session
 from typing import Any, Optional
 from urllib.parse import unquote, urlparse
 from .common import _normalize_json_object, _normalize_optional_url, _normalize_uuid_candidate
+
+logger = logging.getLogger(__name__)
 
 
 CALL_SIMULATION_AUDIO_MAX_BYTES = 50 * 1024 * 1024
@@ -323,6 +328,61 @@ async def _synthesize_call_simulation_step_audio(
     raise RuntimeError(last_error)
 
 
+def _local_tts_voice_for(voice_name: Optional[str]) -> Optional[str]:
+    """The Kitten voice that will speak this request, or None when a cloud provider will."""
+    service = get_tts_service()
+    if service.gemini_tts.is_available() or service._azure_tts_available() or service._openai_tts_available():
+        return None
+    return voice_name if is_kitten_voice(voice_name) else kitten_voice()
+
+
+async def _find_reusable_generated_audio(
+    db: Session,
+    *,
+    trainer_id: str,
+    text_value: str,
+    voice_name: Optional[str],
+) -> Optional[dict[str, Any]]:
+    """Bytes of audio this trainer already generated from the same text with the same local voice.
+
+    The caller uploads them under its own path, so deleting one row's audio never breaks another row.
+    """
+    local_voice = _local_tts_voice_for(voice_name)
+    normalized_text = (text_value or "").strip()
+    if not local_voice or not normalized_text:
+        return None
+    provider = f"kitten_tts:{local_voice}"
+    candidates = (
+        db.query(CallSimulationAudioAsset)
+        .filter(
+            CallSimulationAudioAsset.trainer_id == trainer_id,
+            CallSimulationAudioAsset.is_active == True,  # noqa: E712
+            CallSimulationAudioAsset.generated_text == normalized_text,
+            CallSimulationAudioAsset.provider == provider,
+        )
+        .order_by(CallSimulationAudioAsset.updated_at.desc())
+        .limit(3)
+        .all()
+    )
+    for asset in candidates:
+        try:
+            response = await asyncio.to_thread(requests.get, asset.public_url, timeout=15)
+        except Exception as exc:
+            logger.info("Could not fetch reusable audio %s: %s", asset.public_url, exc)
+            continue
+        if response.ok and len(response.content) > 64:
+            return {
+                "audio_bytes": response.content,
+                "content_type": "audio/wav",
+                "extension": "wav",
+                "duration": len(response.content) / 48000,
+                "provider": provider,
+                "attempts": 0,
+                "reused_from": asset.public_url,
+            }
+    return None
+
+
 async def _generate_call_simulation_step_speech_asset(
     db: Session,
     *,
@@ -331,6 +391,7 @@ async def _generate_call_simulation_step_speech_asset(
     trainer_id: str,
     replace_existing: bool,
     max_attempts: int = 3,
+    voice_override: Optional[str] = None,
 ) -> dict[str, Any]:
     step_number = int(getattr(step, "step_number", None) or 0)
     actor = (getattr(step, "speaker_role", None) or "member").strip().lower() or "member"
@@ -366,6 +427,10 @@ async def _generate_call_simulation_step_speech_asset(
     recorded_text = str(getattr(audio_asset, "generated_text", None) or "").strip()
     # Audio made from an older version of the script is stale: generate it again.
     audio_is_stale = bool(recorded_text) and recorded_text != text_value.strip()
+    # So is local audio spoken in a different voice than the one now requested.
+    recorded_provider = str(getattr(audio_asset, "provider", None) or "")
+    if voice_override and recorded_provider.startswith("kitten_tts:") and recorded_provider != f"kitten_tts:{voice_override}":
+        audio_is_stale = True
     if existing_audio_url and _is_stored_call_simulation_audio_public_url(existing_audio_url) and not replace_existing and not audio_is_stale:
         if audio_asset is None or audio_asset.asset_kind != "member-step":
             audio_asset = _create_call_simulation_audio_asset_record(
@@ -391,7 +456,10 @@ async def _generate_call_simulation_step_speech_asset(
         }
 
     voice_name, speaking_style = _resolve_call_simulation_step_voice(step)
-    synthesis = await _synthesize_call_simulation_step_audio(
+    voice_name = voice_override or voice_name
+    synthesis = await _find_reusable_generated_audio(
+        db, trainer_id=trainer_id, text_value=text_value, voice_name=voice_name
+    ) or await _synthesize_call_simulation_step_audio(
         text_value=text_value,
         voice_name=voice_name,
         speaking_style=speaking_style,

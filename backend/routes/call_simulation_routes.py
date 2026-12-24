@@ -95,6 +95,7 @@ from ..services.notifications import notify_call_simulation_completion
 from ..services.speech_assessment import assess_audio_submission, normalize_text, tokenize_text
 from ..services.supabase_auth_service import filter_to_supabase_active_users
 from ..services.tts_service import get_tts_service, text_to_speech, text_to_speech_for_persistence
+from ..services.kitten_tts import KITTEN_VOICES, is_kitten_voice, kitten_tts_installed, kitten_voice, kitten_voice_sample
 from ..services.audit import create_audit_log
 from ..supabase_client import get_supabase_client
 
@@ -1547,6 +1548,42 @@ def _validate_optional_call_simulation_storage_url(public_url: Any, *, label: st
     return normalized_url
 
 
+@router.get("/tts/voices")
+async def list_call_simulation_tts_voices(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    current_user = await auth_utils.get_current_user(authorization, db)
+    _require_trainer(current_user)
+    default_voice = kitten_voice()
+    return {
+        "available": kitten_tts_installed(),
+        "default": default_voice,
+        "voices": [
+            {"name": name, "description": description, "is_default": name == default_voice}
+            for name, description in KITTEN_VOICES.items()
+        ],
+    }
+
+
+@router.get("/tts/voices/{voice}/sample")
+async def get_call_simulation_tts_voice_sample(
+    voice: str,
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+):
+    current_user = await auth_utils.get_current_user(authorization, db)
+    _require_trainer(current_user)
+    if not is_kitten_voice(voice):
+        raise HTTPException(status_code=404, detail="Unknown voice")
+    try:
+        audio_bytes = await asyncio.to_thread(kitten_voice_sample, voice)
+    except Exception as exc:
+        logger.warning("Voice sample failed for %s: %s", voice, exc)
+        raise HTTPException(status_code=503, detail="Voice samples are unavailable on this server.") from exc
+    return Response(content=audio_bytes, media_type="audio/wav", headers={"Cache-Control": "private, max-age=86400"})
+
+
 @router.post("/scenarios/{scenario_id}/speech")
 async def generate_call_simulation_scenario_speech(
     scenario_id: str,
@@ -1562,6 +1599,8 @@ async def generate_call_simulation_scenario_speech(
     regenerate_all = bool(payload.get("regenerate_all", False))
     retry_failed_only = bool(payload.get("retry_failed_only", False))
     max_attempts = max(1, min(int(payload.get("max_attempts") or 3), 5))
+    requested_voice = str(payload.get("voice") or "").strip()
+    voice_override = requested_voice if is_kitten_voice(requested_voice) else None
     if require_supabase:
         _require_supabase_storage(
             "Scenario speech generation requires Supabase Storage so trainees can play the generated audio."
@@ -1610,6 +1649,7 @@ async def generate_call_simulation_scenario_speech(
                 trainer_id=str(current_user.id),
                 replace_existing=regenerate_all or retry_failed_only,
                 max_attempts=max_attempts,
+                voice_override=voice_override,
             )
         except Exception as exc:
             logger.warning(
