@@ -17,6 +17,7 @@ from typing import Any, Optional
 
 from ..config_validation import is_usable_azure_speech_key, normalize_env_value
 from .gemini_tts import GeminiTextToSpeechEngine
+from .kitten_tts import kitten_tts_installed, kitten_voice, synthesize_kitten_wav
 
 # Lazy-load Azure Speech and OpenAI SDKs at runtime to reduce startup cost
 _azure_speech = None
@@ -88,7 +89,7 @@ def _default_local_tts_enabled() -> bool:
     # Windows dev uses native SAPI; Linux/Docker (Render) uses the espeak CLI installed in the image.
     if os.name == "nt":
         return True
-    return bool(_espeak_binary())
+    return bool(_espeak_binary()) or kitten_tts_installed()
 
 
 class TTSService:
@@ -175,7 +176,7 @@ class TTSService:
     def _local_tts_available(self) -> bool:
         if not self.enable_local_tts:
             return False
-        if self._windows_sapi_available() or _espeak_binary():
+        if self._windows_sapi_available() or _espeak_binary() or kitten_tts_installed():
             return True
         try:
             import pyttsx3  # noqa: F401
@@ -598,6 +599,23 @@ try {{
             }
 
         windows_error: Optional[str] = None
+        if kitten_tts_installed():
+            try:
+                audio_bytes = synthesize_kitten_wav(text)
+                return {
+                    "audio_url": None,
+                    "audio_base64": base64.b64encode(audio_bytes).decode("utf-8"),
+                    "audio_bytes": audio_bytes,
+                    "audio_content_type": "audio/wav",
+                    "audio_extension": "wav",
+                    "duration": len(audio_bytes) / 48000,  # 24 kHz 16-bit mono
+                    "provider": f"kitten_tts:{kitten_voice()}",
+                    "error": None,
+                }
+            except Exception as exc:
+                windows_error = str(exc)
+                logger.warning("Kitten TTS failed, trying the next local engine: %s", exc)
+
         try:
             windows_result = self._synthesize_windows_sapi(text)
             if windows_result:
