@@ -353,6 +353,7 @@ async def _generate_call_simulation_step_speech_asset(
     if not text_value:
         return {**base_item, "status": "failed", "error": f"{speaker_label} step {step_number} has no dialogue text."}
 
+    audio_asset = None
     if existing_audio_url and _is_stored_call_simulation_audio_public_url(existing_audio_url) and not replace_existing:
         audio_asset = _find_active_call_simulation_audio_asset(
             db,
@@ -362,6 +363,10 @@ async def _generate_call_simulation_step_speech_asset(
             scenario_id=scenario.id,
             step_number=step_number,
         )
+    recorded_text = str(getattr(audio_asset, "generated_text", None) or "").strip()
+    # Audio made from an older version of the script is stale: generate it again.
+    audio_is_stale = bool(recorded_text) and recorded_text != text_value.strip()
+    if existing_audio_url and _is_stored_call_simulation_audio_public_url(existing_audio_url) and not replace_existing and not audio_is_stale:
         if audio_asset is None or audio_asset.asset_kind != "member-step":
             audio_asset = _create_call_simulation_audio_asset_record(
                 db,

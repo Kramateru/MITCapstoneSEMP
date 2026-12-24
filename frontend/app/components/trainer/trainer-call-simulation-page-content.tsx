@@ -1131,6 +1131,17 @@ export default function TrainerSimFloorPage() {
     return scenarioAudioAssets.some((asset) => asset.public_url === normalizedUrl && asset.is_active && isSupabaseStorageUrl(asset.public_url));
   }, [scenarioAudioAssets]);
 
+  // Stored audio counts as ready only if it was generated from the row's current script.
+  const isMemberAudioCurrent = useCallback((row: { script?: string | null; audio_url?: string | null }) => {
+    const audioUrl = String(row.audio_url || '').trim();
+    if (!isSupabaseManagedScenarioAudioUrl(audioUrl)) {
+      return false;
+    }
+    const asset = scenarioAudioAssets.find((entry) => entry.public_url === audioUrl && entry.is_active);
+    const recordedText = String(asset?.generated_text || '').trim();
+    return !recordedText || recordedText === String(row.script || '').trim();
+  }, [isSupabaseManagedScenarioAudioUrl, scenarioAudioAssets]);
+
   const deleteDraftScenarioAudioAsset = useCallback(async (
     asset: CallSimulationAudioAssetRecord,
     options?: { stepNumber?: number | null },
@@ -1536,7 +1547,23 @@ export default function TrainerSimFloorPage() {
       setIsGeneratingAllMemberSpeech(false);
       setMemberSpeechGenerationProgress(null);
       setScenarioAudioAssets(audioAssets);
-      setScenarioForm(createScenarioFormFromScenario(scenario));
+      const loadedForm = createScenarioFormFromScenario(scenario);
+      // Saved rows may lack the URL of audio generated later; link the newest active asset made from the same script.
+      const memberStepAssets = audioAssets
+        .filter((asset) => asset.is_active && asset.asset_kind === 'member-step')
+        .sort((left, right) => String(right.updated_at || '').localeCompare(String(left.updated_at || '')));
+      loadedForm.rows = loadedForm.rows.map((row, rowIndex) => {
+        if (isCsrActor(row.actor_name) || row.audio_url.trim() || !row.script.trim()) {
+          return row;
+        }
+        const stepNumber = getMemberStepNumberForRowIndex(loadedForm.rows, rowIndex);
+        const match = memberStepAssets.find((asset) => (
+          Number(asset.step_number) === stepNumber
+          && String(asset.generated_text || '').trim() === row.script.trim()
+        ));
+        return match ? { ...row, audio_url: match.public_url } : row;
+      });
+      setScenarioForm(loadedForm);
       setShowScenarioDialog(true);
     } catch (error) {
       console.error(error);
@@ -1683,7 +1710,7 @@ export default function TrainerSimFloorPage() {
     // Validate that all Member rows with scripts have stored audio
     const groupsMissingMemberAudio = refreshedGroupedRows
       .filter((group) => 
-        group.member_rows.some((row) => row.script.trim() && !isSupabaseManagedScenarioAudioUrl(row.audio_url))
+        group.member_rows.some((row) => row.script.trim() && !isMemberAudioCurrent(row))
       )
       .map((group) => group.scenario_key);
     if (groupsMissingMemberAudio.length > 0) {
@@ -2599,7 +2626,7 @@ export default function TrainerSimFloorPage() {
       .filter(({ row }) => (
         !isCsrActor(row.actor_name)
         && row.script.trim()
-        && !isSupabaseManagedScenarioAudioUrl(row.audio_url)
+        && !isMemberAudioCurrent(row)
       ));
 
     if (rowsToGenerate.length === 0) {
@@ -2629,7 +2656,7 @@ export default function TrainerSimFloorPage() {
     }
 
     return nextRows;
-  }, [isSupabaseManagedScenarioAudioUrl, requestMemberSpeechAsset, upsertScenarioAudioAsset]);
+  }, [isMemberAudioCurrent, requestMemberSpeechAsset, upsertScenarioAudioAsset]);
 
   const handleGeneratePersistedScenarioSpeech = useCallback(async (options?: { retryFailedOnly?: boolean }) => {
     if (!editingScenarioId) {
@@ -2639,7 +2666,7 @@ export default function TrainerSimFloorPage() {
     const currentMemberRows = scenarioForm.rows.filter((row) => !isCsrActor(row.actor_name));
     const currentMemberRowsWithScriptCount = currentMemberRows.filter((row) => row.script.trim()).length;
     const currentMemberAudioReadyCount = currentMemberRows.filter(
-      (row) => row.script.trim() && isSupabaseManagedScenarioAudioUrl(row.audio_url),
+      (row) => row.script.trim() && isMemberAudioCurrent(row),
     ).length;
     const regenerateAll = !options?.retryFailedOnly
       && currentMemberRowsWithScriptCount > 0
@@ -2712,7 +2739,7 @@ export default function TrainerSimFloorPage() {
       setIsGeneratingAllMemberSpeech(false);
       setMemberSpeechGenerationProgress(null);
     }
-  }, [authedFetch, editingScenarioId, fetchScenarioAudioAssets, isSupabaseManagedScenarioAudioUrl, scenarioForm.rows, upsertScenarioAudioAsset]);
+  }, [authedFetch, editingScenarioId, fetchScenarioAudioAssets, isMemberAudioCurrent, scenarioForm.rows, upsertScenarioAudioAsset]);
 
   const handleGenerateAllMemberSpeech = useCallback(async (options?: { retryFailedOnly?: boolean }) => {
     if (editingScenarioId) {
@@ -3105,8 +3132,8 @@ export default function TrainerSimFloorPage() {
     [memberRows],
   );
   const memberAudioReadyCount = useMemo(
-    () => memberRows.filter((row) => row.script.trim() && isSupabaseManagedScenarioAudioUrl(row.audio_url)).length,
-    [isSupabaseManagedScenarioAudioUrl, memberRows],
+    () => memberRows.filter((row) => row.script.trim() && isMemberAudioCurrent(row)).length,
+    [isMemberAudioCurrent, memberRows],
   );
   const activeScenarioRingerAsset = useMemo(
     () => (
