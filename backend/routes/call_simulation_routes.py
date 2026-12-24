@@ -1889,7 +1889,8 @@ def _persist_trainer_call_audio_settings(
     ringer_audio_source: Any = _UNSET,
     hold_audio_source: Any = _UNSET,
 ) -> CallSimulationAudioSettingsResponse:
-    ui_preferences = _normalize_json_object(getattr(current_user, "ui_preferences", None))
+    # Copy so SQLAlchemy sees a new value; in-place edits to a plain JSON column are not saved.
+    ui_preferences = dict(_normalize_json_object(getattr(current_user, "ui_preferences", None)))
     existing_settings = _normalize_json_object(ui_preferences.get(CALL_SIMULATION_AUDIO_SETTINGS_KEY))
 
     settings = {
