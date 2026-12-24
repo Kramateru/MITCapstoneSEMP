@@ -2190,8 +2190,8 @@ export default function TrainerSimFloorPage() {
     [applyCallToneSettings, authedFetch, callToneSettings, fetchSharedAudioAssets, refreshScenarioData, syncCallToneSettingsToSupabase],
   );
 
-  const handleSaveCallTone = useCallback(async (target: 'ringer' | 'hold') => {
-    const audioUrl = target === 'ringer' ? callToneSettings.ringer_audio_url.trim() : callToneSettings.hold_audio_url.trim();
+  const handleSaveCallTone = useCallback(async (target: 'ringer' | 'hold', overrideUrl?: string) => {
+    const audioUrl = overrideUrl?.trim() || (target === 'ringer' ? callToneSettings.ringer_audio_url.trim() : callToneSettings.hold_audio_url.trim());
     if (audioUrl && !isSupabaseStorageUrl(audioUrl)) {
       toast.error(`${target === 'ringer' ? 'Ringer' : 'Hold'} audio must be uploaded to Supabase Storage before it can be saved.`);
       return;
@@ -2844,7 +2844,7 @@ export default function TrainerSimFloorPage() {
       }
 
       // Save the ringer audio settings
-      await handleSaveCallTone('ringer');
+      await handleSaveCallTone('ringer', payload.audio_url);
       
       toast.success('Ringer speech generated and saved successfully.');
       setShowRingerSpeechDialog(false);
@@ -2902,7 +2902,7 @@ export default function TrainerSimFloorPage() {
       }
 
       // Save the hold audio settings
-      await handleSaveCallTone('hold');
+      await handleSaveCallTone('hold', payload.audio_url);
       
       toast.success('Hold speech generated and saved successfully.');
       setShowHoldSpeechDialog(false);
